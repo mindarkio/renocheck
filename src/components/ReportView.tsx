@@ -9,6 +9,7 @@ import type { RiskReport } from "@/lib/report-schema";
 import { ReportCard } from "./ReportCard";
 import { ReportFeedback } from "./ReportFeedback";
 import { ReportShareButton } from "./ReportShareButton";
+import { ReportSidebarRiskSummary } from "./ReportSidebarRiskSummary";
 import { ReportSidebarToc } from "./ReportSidebarToc";
 import {
   reportGridClass,
@@ -169,6 +170,7 @@ export function ReportView({
               className={`${reportSidebarColumnClass} ${reportSidebarStickyClass}`}
               data-testid="report-layout-sidebar"
             >
+              <ReportSidebarRiskSummary report={report} />
               <ReportSidebarToc report={report} />
             </aside>
           ) : null}

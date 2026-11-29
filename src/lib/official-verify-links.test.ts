@@ -100,6 +100,14 @@ describe("buildOfficialVerifyLinks", () => {
     expect(links.some((l) => l.id === "bravo")).toBe(false);
     const urls = links.map((l) => l.url);
     expect(new Set(urls).size).toBe(urls.length);
+    expect(links.filter((l) => l.group === "identity").map((l) => l.id)).toEqual([
+      "icris",
+      "br-enquiry",
+      "bd-register",
+    ]);
+    expect(links.filter((l) => l.group === "self-verify").map((l) => l.id)).toEqual([
+      "oro",
+    ]);
   });
 
   it("br-enquiry uses IRD BTP url", () => {

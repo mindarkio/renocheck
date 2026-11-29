@@ -9,6 +9,7 @@ import {
   CR_CANDIDATE_LIST_EXPLAINER_ZH,
   CR_CANDIDATE_LIST_HEADING_ZH,
 } from "@/lib/cr-register/candidate-copy";
+import { reportH2SectionClass, reportH3CardClass } from "@/lib/report-tokens";
 import {
   COPY_COMPANY_NAME_BUTTON_ZH,
   CR_DATA_ATTRIBUTION_ZH,
@@ -153,7 +154,9 @@ describe("CompanyIdentityCard", () => {
         report={minimalReport(crRegistry({ matched: true, nameZh: "合成測試有限公司" }))}
       />,
     );
-    expect(container.textContent).not.toContain(CR_IDENTITY_FIELD_LABELS_ZH.brNo);
+    expect(
+      [...container.querySelectorAll("dt")].map((dt) => dt.textContent),
+    ).not.toContain(CR_IDENTITY_FIELD_LABELS_ZH.brNo);
   });
 
   it("ambiguous：唔顯示 brNo／名稱", () => {
@@ -234,7 +237,7 @@ describe("CompanyIdentityCard", () => {
     expect(container.textContent).toContain(CR_IDENTITY_INCONCLUSIVE_ZH);
   });
 
-  it("timeout：degraded 文案、冇 CR 連結", () => {
+  it("timeout：degraded 文案，身份卡仍有公司註冊處自助連結", () => {
     const { container } = render(
       <CompanyIdentityCard
         report={minimalReport(crRegistry({ lookupStatus: "timeout" }))}
@@ -242,7 +245,7 @@ describe("CompanyIdentityCard", () => {
     );
     assertClean(container.textContent ?? "");
     expect(container.textContent).toContain(CR_LOOKUP_DEGRADED_ZH);
-    expect(container.querySelector(`a[href="${CR_ESERVICES_URL}"]`)).toBeNull();
+    expect(container.querySelector(`a[href="${CR_ESERVICES_URL}"]`)).not.toBeNull();
   });
 
   it("error：degraded 文案", () => {
@@ -256,17 +259,20 @@ describe("CompanyIdentityCard", () => {
     expect(screen.getByRole("status").textContent).toContain(CR_LOOKUP_DEGRADED_ZH);
   });
 
-  it("skipped／undefined：null", () => {
+  it("skipped／undefined：仍然顯示身份外殼同官方核對連結", () => {
     const { container: c1 } = render(
       <CompanyIdentityCard report={minimalReport()} />,
     );
-    expect(c1.firstChild).toBeNull();
+    expect(c1.querySelector("#cr-identity-heading")).not.toBeNull();
+    expect(c1.querySelector("[data-testid=company-identity-links] a")).not.toBeNull();
     const { container: c2 } = render(
       <CompanyIdentityCard
         report={minimalReport(crRegistry({ lookupStatus: "skipped" }))}
       />,
     );
-    expect(c2.firstChild).toBeNull();
+    expect(c2.querySelector("#cr-identity-heading")).not.toBeNull();
+    expect(c2.querySelector(`a[href="${CR_ESERVICES_URL}"]`)).not.toBeNull();
+    expect(c2.textContent).not.toContain(CR_IDENTITY_NOT_FOUND_ZH);
   });
 });
 
@@ -279,7 +285,10 @@ describe("CompanyIdentityCard layout/a11y (PR24 L1/L2)", () => {
         )}
       />,
     );
-    expect(container.querySelector("h2#cr-identity-heading")).not.toBeNull();
+    const heading = container.querySelector("h2#cr-identity-heading");
+    expect(heading).not.toBeNull();
+    expect(heading?.className).toContain(reportH2SectionClass);
+    expect(heading?.className).not.toContain(reportH3CardClass);
     expect(container.querySelector("h3")).toBeNull();
     const row = container.querySelector("dl > div.flex");
     expect(row).not.toBeNull();

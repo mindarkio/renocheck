@@ -8,7 +8,6 @@ import {
   Link2,
   ListChecks,
   MessageSquare,
-  ScanSearch,
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
@@ -16,31 +15,27 @@ import type { ReactNode } from "react";
 import { buildBdMwcRegistrySearchUrl } from "@/lib/bd-mwc-registry-url";
 import { focusOnPrimaryClass } from "@/lib/focus-ring";
 import { verificationScopeLine } from "@/lib/verification-scope-line";
-import { DailyCauseListSearchForm } from "@/components/DailyCauseListSearchForm";
-import { buildJudiciaryDeepLinks } from "@/lib/judiciary-search-deep-links";
 import { CompanyIdentityCard } from "@/components/CompanyIdentityCard";
+import { ReportSelfVerify } from "@/components/ReportSelfVerify";
 import { OffRegisterState } from "@/components/OffRegisterState";
 import { LegalEventsTable } from "@/components/LegalEventsTable";
-import { buildOfficialVerifyLinks } from "@/lib/official-verify-links";
 import { shouldShowNonLimitedContractorNotice } from "@/lib/non-limited-contractor-notice";
 import {
   BD_EXEMPTED_WORKS_URL,
   BD_MINOR_WORKS_OFFICIAL_URL,
-  CONTRACT_CHECKLIST_HEADING_WITH_ACTIONABLE_ZH,
-  CONTRACT_CHECKLIST_HEADING_ZH,
   DEFAULT_CONTRACT_CHECKLIST_ZH,
-  DAILY_CAUSE_LIST_SELF_SERVICE_BODY_ZH,
-  DAILY_CAUSE_LIST_SELF_SERVICE_HEADING_ZH,
+  LEGAL_EVENTS_NOT_COMPARED_ZH,
   NEXT_STEPS_HEADING_ZH,
   NEXT_STEPS_INTRO_ZH,
   NEXT_STEPS_ITEMS,
   NEXT_STEPS_MINOR_WORKS_LINK_LABEL_ZH,
   NON_LIMITED_CONTRACTOR_NOTICE_ZH,
   NON_LIMITED_NOTICE_HEADING_ZH,
-  OFFICIAL_VERIFY_SECTION_HEADING_ZH,
   REPORT_SCOPE_LIMITS_BULLETS_ZH,
   REPORT_SCOPE_LIMITS_CLOSING_ZH,
   REPORT_SCOPE_LIMITS_HEADING_ZH,
+  SIGNING_PREP_HEADING_ZH,
+  legalEventsNoneFoundZh,
   CR_DATA_ATTRIBUTION_ZH,
   OFF_REGISTER_CHIP_ZH,
   THIRD_PARTY_REDACTION_NOTICE_ZH,
@@ -54,7 +49,6 @@ import {
   mwcMissNoteBodyParagraphsZh,
 } from "@/lib/report-trust-copy-zh";
 import {
-  crStatusChipLabel,
   shouldEmphasizeCompaniesRegistry,
   shouldShowOffRegisterState,
 } from "@/lib/off-register-report";
@@ -75,10 +69,6 @@ import {
   reportCardShowRiskBandFooterNote,
 } from "@/lib/report-card-legal-degraded-ui";
 import { formatReportGeneratedAtHkt } from "@/lib/format-report-generated-at";
-import {
-  formatMwcExpiryDateZh,
-  isMwcExpiryBeforeReport,
-} from "@/lib/mwc-registry-display";
 import type { RiskReport } from "@/lib/report-schema";
 import { nonLinkFallbackClasses, safeHttpUrl } from "@/lib/safe-http-url";
 import {
@@ -92,6 +82,7 @@ import {
   reportExternalLinkTouchClass,
   reportH1Class,
   reportH2SectionClass,
+  reportH3CardClass,
   reportHeroBodyClass,
   reportHeroChipClass,
   reportHeroMetaClass,
@@ -443,7 +434,6 @@ export function ReportCard({
     companiesRegistry?.matchTier,
   );
   const showNonLimitedNotice = shouldShowNonLimitedContractorNotice(report);
-  const officialVerifyLinks = buildOfficialVerifyLinks(report);
   const saturation = report.evaluation.dataSaturation;
   const saturationNote = dataSaturationCaution(saturation);
   const evidenceCount = report.signals.retrievalEvidence?.length ?? 0;
@@ -454,7 +444,6 @@ export function ReportCard({
     (saturation === "moderate" &&
       highlights.length === 0 &&
       evidenceCount > 0);
-  const officialRegister = report.official.details;
   const license = licenseStatusChip(report);
   const scopeLine = verificationScopeLine({
     typed: scopeTypedText(report.entity),
@@ -474,8 +463,6 @@ export function ReportCard({
   const legalHeroTone = heroLegalChipTone(report, disputeTone);
   const forumHeroChipClass = `${reportHeroChipClass} ${heroChipToneClass(forumHeroTone)}`;
   const legalHeroChipClass = `${reportHeroChipClass} ${heroChipToneClass(legalHeroTone)}`;
-  const crStatusChip = crStatusChipLabel(report);
-  const crStatusChipClass = `${reportHeroChipClass} ${heroChipToneClass("muted")}`;
 
   const legalLookupDegraded = isReportLegalLookupDegraded(report);
   const showFooterNotes = reportCardShowFooterNotes(
@@ -495,15 +482,9 @@ export function ReportCard({
     // banner would repeat it as a soft “not enough to grade” warning.
     !(showOffRegister && saturation === "unindexed");
   const legalEvents = report.official.legalEvents ?? [];
-  const showLegalEvents = legalEvents.length > 0;
-  const showLegalLookupDegraded = !showLegalEvents && legalLookupDegraded;
   const headerRiskBandZh = reportCardHeaderRiskBandZh(report);
   const headerBandLabel = reportCardHeaderBandLabel(report);
   const ratedDisputeN = ratedDisputeHighlightCount(report);
-  const showArticleTail =
-    evidenceCount > 0 ||
-    actionable.length > 0 ||
-    showFooterNotes;
 
   function afterLegalEventsBody(): ReactNode {
     return (
@@ -560,104 +541,28 @@ export function ReportCard({
           </ul>
         </ReportBlock>
       )}
-
-      {actionable.length > 0 && (
-        <ReportBlock
-          id="actionable-heading"
-          icon={ShieldCheck}
-          title="簽約防守建議（依本案公開資料）"
-        >
-          <ul className="list-none space-y-0 p-0">
-            {actionable.map((item, i) => (
-              <li
-                key={`${item.category}-${i}`}
-                className={reportListRowClass}
-              >
-                <p className="text-xs font-medium text-muted-foreground">
-                  {item.category}
-                </p>
-                <p className={`mt-1.5 ${reportBodyClass}`}>{item.clauseText}</p>
-                <p className={`mt-2 ${reportMetaClass}`}>{item.reason}</p>
-              </li>
-            ))}
-          </ul>
-        </ReportBlock>
-      )}
-
-      {showFooterNotes ? (
-        <footer
-          className={`${reportBlockClass} ${reportBlockDividerClass} space-y-4`}
-        >
-          {report.confidence === "medium" && highlights.length === 1 && (
-            <p className="flex items-start gap-2 text-muted-foreground">
-              <CircleHelp
-                className="mt-0.5 size-4 shrink-0 text-primary/70"
-                aria-hidden
-              />
-              <span className={reportBodyClass}>
-                目前僅找到少量公開來源摘要，請自行核實是否與本次查詢對象為同一商號。
-              </span>
-            </p>
-          )}
-
-          {reportCardShowRiskBandFooterNote(report) && (
-            <p
-              className={`rounded-lg px-3 py-2.5 ${reportBodyClass} text-muted-foreground ${riskBandSurfaceClass("未見負面摘要")}`}
-            >
-              「未見負面摘要」僅表示在本次檢索範圍內的公開討論摘要中，出現讚揚相關表述且未見糾紛相關表述；不包括未收錄來源，並不構成品質保證或聘用建議。
-            </p>
-          )}
-        </footer>
-      ) : null}
       </>
     );
   }
 
+  const legalLead = legalEvents.length > 0
+    ? null
+    : legalLookupDegraded
+      ? LEGAL_LOOKUP_DEGRADED_SECTION_ZH
+      : report.official.legalLookupStatus === "ok"
+        ? report.official.legalRegistryAsOf
+          ? legalEventsNoneFoundZh(
+              formatReportGeneratedAtHkt(report.official.legalRegistryAsOf),
+            )
+          : null
+        : LEGAL_EVENTS_NOT_COMPARED_ZH;
+
   return (
     <div className={`${reportMajorGroupGapClass} text-left`}>
     <div className={`${reportReadingColumnClass} ${reportSectionStackClass}`}>
-    {showCrRegistrationAlert ? (
-      <div
-        className="rounded-2xl border border-amber-300/80 bg-amber-50 px-4 py-4 text-amber-950 shadow-sm sm:px-5 sm:py-5"
-        role="alert"
-        aria-labelledby="unverified-registration-heading"
-      >
-        <h2
-          id="unverified-registration-heading"
-          className="text-base font-semibold leading-snug sm:text-lg"
-        >
-          {UNVERIFIED_COMPANY_REGISTRATION_ALERT_HEADING_ZH}
-        </h2>
-        <div className="mt-3 space-y-2 text-sm leading-[1.65] sm:text-[15px]">
-          {UNVERIFIED_COMPANY_REGISTRATION_ALERT_BODY_PARAGRAPHS_ZH.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-          <p>{MWC_MISS_EXEMPT_ENGINEERING_PARAGRAPH_ZH}</p>
-          <p className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-4">
-            <ReportExternalLink
-              href={BD_MINOR_WORKS_OFFICIAL_URL}
-              className="inline-flex items-center font-medium text-amber-950 underline-offset-2 hover:underline"
-            >
-              {NEXT_STEPS_MINOR_WORKS_LINK_LABEL_ZH}
-            </ReportExternalLink>
-            <ReportExternalLink
-              href={BD_EXEMPTED_WORKS_URL}
-              className="inline-flex items-center font-medium text-amber-950 underline-offset-2 hover:underline"
-            >
-              {UNVERIFIED_COMPANY_REGISTRATION_EXEMPTED_LINK_LABEL_ZH}
-            </ReportExternalLink>
-          </p>
-          <p className="text-amber-900/85 text-xs sm:text-sm">
-            {CR_DATA_ATTRIBUTION_ZH}
-          </p>
-          <p className="text-amber-900/90">
-            {UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH}
-          </p>
-        </div>
-      </div>
-    ) : null}
     <article className={`${reportShellClass} overflow-hidden`}>
       <header
+        id="report-hero"
         className={`bg-primary px-5 py-5 text-primary-foreground sm:px-6 sm:py-6 ${focusOnPrimaryClass}`}
       >
         <p className={`${reportHeroMetaClass} font-medium`}>
@@ -708,20 +613,9 @@ export function ReportCard({
         </div>
 
         <div
-          className="mt-4 border-t border-primary-foreground/15 pt-4"
-          aria-labelledby="summary-heading"
+          className="mt-4 flex flex-wrap gap-2 border-t border-primary-foreground/15 pt-4"
+          aria-label="官方資質與糾紛及投訴歷史"
         >
-          <p
-            id="summary-heading"
-            className="flex items-center gap-2 text-sm font-semibold text-primary-foreground"
-          >
-            <FileText className="size-4 shrink-0" aria-hidden />
-            查證摘要
-          </p>
-          <div
-            className="mt-3 flex flex-wrap gap-2"
-            aria-label="官方資質與糾紛及投訴歷史"
-          >
             {mwcRegistryHref ? (
               <a
                 href={mwcRegistryHref}
@@ -743,12 +637,6 @@ export function ReportCard({
                 {license.label}
               </span>
             )}
-            {crStatusChip ? (
-              <span className={crStatusChipClass}>
-                <Info className="size-3 shrink-0" aria-hidden />
-                {crStatusChip}
-              </span>
-            ) : null}
             <span className={forumHeroChipClass}>
               <MessageSquare className="size-3 shrink-0" aria-hidden />
               {forumHeroChip.label}
@@ -759,14 +647,11 @@ export function ReportCard({
                 {legalHeroChip.label}
               </span>
             ) : null}
-          </div>
-          <p className={`mt-3 ${reportHeroBodyClass}`}>
-            {heroSummary}
-          </p>
-          <p className={`mt-3 ${reportHeroMetaClass}`} role="note">
-            {THIRD_PARTY_REDACTION_NOTICE_ZH}
-          </p>
-          {showSaturationNote ? (
+        </div>
+        <p className={`mt-3 ${reportHeroBodyClass}`}>
+          {heroSummary}
+        </p>
+        {showSaturationNote ? (
             <p
               className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200/50 bg-amber-50/95 px-3 py-2.5 text-sm leading-[1.65] text-amber-950"
               role="status"
@@ -781,113 +666,6 @@ export function ReportCard({
               {report.signals.themes.join("、")}
             </p>
           ) : null}
-        </div>
-
-        {officialRegister ? (
-          <div className="mt-4 border-t border-primary-foreground/15 pt-3">
-            <p
-              id="scope-heading"
-              className={`flex items-center gap-1.5 text-xs font-medium text-primary-foreground/80 lg:text-sm`}
-            >
-              <ScanSearch className="size-3.5 shrink-0" aria-hidden />
-              政府名冊
-            </p>
-            {mwcRegistryHref ? (
-              <a
-                href={mwcRegistryHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`mt-2 inline-flex items-center gap-1 rounded-sm text-xs leading-relaxed text-primary-foreground/90 underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`}
-              >
-                {officialRegister.companyName}
-                {officialRegister.registrationNo
-                  ? `（${officialRegister.registrationNo}）`
-                  : ""}
-                <ExternalLink className="size-3 shrink-0 opacity-80" aria-hidden />
-                <span className="sr-only">於屋宇署公開名冊查閱</span>
-              </a>
-            ) : (
-              <p className="mt-2 text-xs leading-relaxed text-primary-foreground/85">
-                {officialRegister.companyName}
-                {officialRegister.registrationNo
-                  ? `（${officialRegister.registrationNo}）`
-                  : ""}
-              </p>
-            )}
-            {officialRegister.expiryDate ? (
-              <p className="mt-1.5 text-xs leading-relaxed text-primary-foreground/85">
-                名冊記錄屆滿日：
-                {formatMwcExpiryDateZh(officialRegister.expiryDate)}
-                {isMwcExpiryBeforeReport(
-                  officialRegister.expiryDate,
-                  report.generatedAt,
-                ) ? (
-                  <span className="mt-1 block text-primary-foreground/75">
-                    匯入資料顯示屆滿日已過，請以屋宇署即時名冊核實是否仍有效。
-                  </span>
-                ) : null}
-              </p>
-            ) : null}
-            {officialRegister.authorizedSignatory ? (
-              <p className="mt-1 text-xs leading-relaxed text-primary-foreground/85">
-                獲授權簽署人：{officialRegister.authorizedSignatory}
-              </p>
-            ) : null}
-            {officialRegister.registryDataAsOf ? (
-              <p className={`mt-2 ${reportHeroMetaClass}`}>
-                名冊摘錄截至{" "}
-                <time dateTime={officialRegister.registryDataAsOf}>
-                  {formatReportGeneratedAtHkt(
-                    officialRegister.registryDataAsOf,
-                  )}
-                </time>
-                ；請以屋宇署連結核對。
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="mt-4 border-t border-primary-foreground/15 pt-3">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-primary-foreground/75">
-            <Link2 className="size-3.5 shrink-0" aria-hidden />
-            一鍵查證（外部連結）
-          </p>
-          <ul className={`mt-2 space-y-1.5 ${reportHeroMetaClass}`}>
-            {(() => {
-              const links = buildJudiciaryDeepLinks(
-                report.entity.searchLabelUsed,
-              );
-              return (
-                <>
-                  <li>
-                    <ReportExternalLink
-                      href={links.lrsPartiesSearch}
-                      className={`py-2 underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`}
-                    >
-                      司法機構法律參考（訴訟方搜尋）
-                    </ReportExternalLink>
-                  </li>
-                  <li>
-                    <ReportExternalLink
-                      href={links.hkliiSearch}
-                      className={`py-2 underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`}
-                    >
-                      HKLII 站內搜尋
-                    </ReportExternalLink>
-                  </li>
-                  <li>
-                    <DailyCauseListSearchForm
-                      partyName={report.entity.searchLabelUsed}
-                    />
-                    <span className="mt-0.5 block text-primary-foreground/80">
-                      {links.dailyCauseListNote}
-                    </span>
-                  </li>
-                </>
-              );
-            })()}
-          </ul>
-        </div>
 
         <p className={`mt-4 border-t border-primary-foreground/15 pt-3 ${reportHeroMetaClass}`}>
           生成時間{" "}
@@ -897,12 +675,48 @@ export function ReportCard({
         </p>
       </header>
 
-      <OffRegisterState report={report} />
+      {showCrRegistrationAlert ? (
+        <div
+          className="rounded-none border-t border-amber-300/80 bg-amber-50 px-4 py-4 text-amber-950 sm:px-5 sm:py-5"
+          role="alert"
+          aria-labelledby="unverified-registration-heading"
+        >
+          <h2
+            id="unverified-registration-heading"
+            className="text-base font-semibold leading-snug sm:text-lg"
+          >
+            {UNVERIFIED_COMPANY_REGISTRATION_ALERT_HEADING_ZH}
+          </h2>
+          <div className="mt-3 space-y-2 text-sm leading-[1.65] sm:text-[15px]">
+            {UNVERIFIED_COMPANY_REGISTRATION_ALERT_BODY_PARAGRAPHS_ZH.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+            <p>{MWC_MISS_EXEMPT_ENGINEERING_PARAGRAPH_ZH}</p>
+            <p className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-4">
+              <ReportExternalLink
+                href={BD_MINOR_WORKS_OFFICIAL_URL}
+                className="inline-flex items-center font-medium text-amber-950 underline-offset-2 hover:underline"
+              >
+                {NEXT_STEPS_MINOR_WORKS_LINK_LABEL_ZH}
+              </ReportExternalLink>
+              <ReportExternalLink
+                href={BD_EXEMPTED_WORKS_URL}
+                className="inline-flex items-center font-medium text-amber-950 underline-offset-2 hover:underline"
+              >
+                {UNVERIFIED_COMPANY_REGISTRATION_EXEMPTED_LINK_LABEL_ZH}
+              </ReportExternalLink>
+            </p>
+            <p className="text-amber-900/85 text-xs sm:text-sm">
+              {CR_DATA_ATTRIBUTION_ZH}
+            </p>
+            <p className="text-amber-900/90">
+              {UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH}
+            </p>
+          </div>
+        </div>
+      ) : null}
 
-      <CompanyIdentityCard
-        report={report}
-        emphasize={shouldEmphasizeCompaniesRegistry(report)}
-      />
+      <OffRegisterState report={report} />
 
       {showMwcMissNote ? (
         <ReportBlock
@@ -980,35 +794,52 @@ export function ReportCard({
         </ReportBlock>
       ) : null}
 
-      {!showLegalEvents && showLegalLookupDegraded ? (
-        <ReportBlock
-          id="legal-events-heading"
-          icon={FileText}
-          title="公開判詞紀錄"
-        >
-          <p className={`${reportMetaClass} -mt-1`}>
-            {LEGAL_LOOKUP_DEGRADED_SECTION_ZH}
-          </p>
-        </ReportBlock>
-      ) : null}
-
-      {!showLegalEvents ? afterLegalEventsBody() : null}
+      <CompanyIdentityCard
+        report={report}
+        emphasize={shouldEmphasizeCompaniesRegistry(report)}
+        onOfficialLinkClick={onOfficialLinkClick}
+      />
     </article>
     </div>
 
-    {showLegalEvents ? (
-      <div data-testid="legal-events-panel" className={legalEventsPanelClass}>
-        <div className={`${reportShellClass} overflow-hidden`}>
+    <div data-testid="legal-events-panel" className={legalEventsPanelClass}>
+      <div className={`${reportShellClass} overflow-hidden`}>
+        {legalEvents.length > 0 ? (
           <LegalEventsTable
             events={legalEvents}
             registryAsOf={report.official.legalRegistryAsOf}
-          />
-        </div>
+          >
+            <ReportSelfVerify
+              report={report}
+              onOfficialLinkClick={onOfficialLinkClick}
+            />
+          </LegalEventsTable>
+        ) : (
+          <section
+            className={reportBlockPaddingClass}
+            aria-labelledby="legal-events-heading"
+          >
+            <h2
+              id="legal-events-heading"
+              className={`flex items-center gap-2 ${reportH2SectionClass}`}
+            >
+              <FileText className="size-5 shrink-0 text-primary" aria-hidden />
+              公開判詞紀錄
+            </h2>
+            {legalLead ? (
+              <p className={`${reportMetaTextClass} mt-3`}>{legalLead}</p>
+            ) : null}
+            <ReportSelfVerify
+              report={report}
+              onOfficialLinkClick={onOfficialLinkClick}
+            />
+          </section>
+        )}
       </div>
-    ) : null}
+    </div>
 
     <div className={`${reportReadingColumnClass} ${reportSectionStackClass}`}>
-    {showLegalEvents && showArticleTail ? (
+    {evidenceCount > 0 ? (
       <article className={`${reportShellClass} overflow-hidden`}>
         {afterLegalEventsBody()}
       </article>
@@ -1101,15 +932,60 @@ export function ReportCard({
       </div>
     )}
 
-    <section
-      className={`${reportShellClass} ${reportBlockClass}`}
-      aria-labelledby="checklist-heading"
-    >
-      <SectionHeading id="checklist-heading" icon={ListChecks}>
-        {actionable.length > 0
-          ? CONTRACT_CHECKLIST_HEADING_WITH_ACTIONABLE_ZH
-          : CONTRACT_CHECKLIST_HEADING_ZH}
-      </SectionHeading>
+    {actionable.length > 0 ? (
+      <details
+        open
+        className={`${reportShellClass} ${reportBlockClass}`}
+        data-testid="actionable-details"
+      >
+        <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
+          <SectionHeading id="actionable-heading" icon={ShieldCheck}>
+            簽約防守建議（依本案公開資料）
+          </SectionHeading>
+        </summary>
+        <ul className={`mt-4 list-none space-y-0 p-0`}>
+          {actionable.map((item, i) => (
+            <li key={`${item.category}-${i}`} className={reportListRowClass}>
+              <p className="text-xs font-medium text-muted-foreground">
+                {item.category}
+              </p>
+              <p className={`mt-1.5 ${reportBodyClass}`}>{item.clauseText}</p>
+              <p className={`mt-2 ${reportMetaClass}`}>{item.reason}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
+    ) : null}
+
+    {showFooterNotes ? (
+      <footer className={`${reportBlockClass} space-y-4`}>
+        {report.confidence === "medium" && highlights.length === 1 && (
+          <p className="flex items-start gap-2 text-muted-foreground">
+            <CircleHelp
+              className="mt-0.5 size-4 shrink-0 text-primary/70"
+              aria-hidden
+            />
+            <span className={reportBodyClass}>
+              目前僅找到少量公開來源摘要，請自行核實是否與本次查詢對象為同一商號。
+            </span>
+          </p>
+        )}
+        {reportCardShowRiskBandFooterNote(report) && (
+          <p
+            className={`rounded-lg px-3 py-2.5 ${reportBodyClass} text-muted-foreground ${riskBandSurfaceClass("未見負面摘要")}`}
+          >
+            「未見負面摘要」僅表示在本次檢索範圍內的公開討論摘要中，出現讚揚相關表述且未見糾紛相關表述；不包括未收錄來源，並不構成品質保證或聘用建議。
+          </p>
+        )}
+      </footer>
+    ) : null}
+
+    <details className={`${reportShellClass} ${reportBlockClass}`}>
+      <summary className="flex max-lg:min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
+        <SectionHeading id="signing-prep-heading" icon={ListChecks}>
+          {SIGNING_PREP_HEADING_ZH}
+        </SectionHeading>
+      </summary>
       <ul
         className={`mt-4 list-disc space-y-2 pl-5 marker:text-primary/40 ${reportBodyClass} text-muted-foreground`}
       >
@@ -1117,15 +993,12 @@ export function ReportCard({
           <li key={item} className="pl-1">{item}</li>
         ))}
       </ul>
-    </section>
-
-    <section
-      className={`${reportShellClass} ${reportBlockClass}`}
-      aria-labelledby="next-steps-heading"
-    >
-      <SectionHeading id="next-steps-heading" icon={ListChecks}>
+      <h3
+        id="next-steps-heading"
+        className={`mt-6 flex items-center gap-2 ${reportH3CardClass}`}
+      >
         {NEXT_STEPS_HEADING_ZH}
-      </SectionHeading>
+      </h3>
       <p className={`mt-3 ${reportMetaClass}`}>{NEXT_STEPS_INTRO_ZH}</p>
       <ol
         className={`mt-4 list-decimal space-y-2 pl-5 marker:text-primary/50 ${reportBodyClass} text-muted-foreground`}
@@ -1148,15 +1021,20 @@ export function ReportCard({
           </li>
         ))}
       </ol>
-    </section>
+    </details>
 
-    <section
-      className={`${reportShellClass} ${reportBlockClass}`}
-      aria-labelledby="report-limits-heading"
-    >
-      <SectionHeading id="report-limits-heading" icon={CircleHelp}>
-        {REPORT_SCOPE_LIMITS_HEADING_ZH}
-      </SectionHeading>
+    <details className={`${reportShellClass} ${reportBlockClass}`}>
+      <summary className="flex max-lg:min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <SectionHeading id="report-limits-heading" icon={CircleHelp}>
+          {REPORT_SCOPE_LIMITS_HEADING_ZH}
+        </SectionHeading>
+        <span className="text-sm font-medium text-muted-foreground">
+          {REPORT_SCOPE_LIMITS_BULLETS_ZH.length} 項
+        </span>
+      </summary>
+      <p className={`mt-4 ${reportBodyClass}`} role="note">
+        {THIRD_PARTY_REDACTION_NOTICE_ZH}
+      </p>
       <ul
         className={`mt-4 list-disc space-y-2 pl-5 marker:text-primary/40 ${reportBodyClass} text-muted-foreground`}
       >
@@ -1164,53 +1042,18 @@ export function ReportCard({
           <li key={item} className="pl-1">{item}</li>
         ))}
       </ul>
-      <div className="mt-5 rounded-lg border border-border/60 bg-muted/25 px-4 py-4">
-        <h3 className="text-sm font-semibold text-foreground">
-          {DAILY_CAUSE_LIST_SELF_SERVICE_HEADING_ZH}
-        </h3>
-        <ul className={`mt-2 list-disc space-y-1.5 pl-5 ${reportMetaClass}`}>
-          {DAILY_CAUSE_LIST_SELF_SERVICE_BODY_ZH.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </div>
       <p className={`mt-4 ${reportMetaClass}`}>
         {REPORT_SCOPE_LIMITS_CLOSING_ZH}
       </p>
-    </section>
-
-    <section
-      className={`${reportShellClass} ${reportBlockClass}`}
-      aria-labelledby="official-verify-heading"
-    >
-      <SectionHeading id="official-verify-heading" icon={Link2}>
-        {OFFICIAL_VERIFY_SECTION_HEADING_ZH}
-      </SectionHeading>
-      <ul
-        className={`mt-3 list-none space-y-2 p-0 ${reportBodyClass} text-muted-foreground`}
-      >
-        {officialVerifyLinks.map((item) => (
-          <li key={item.id}>
-            <ReportExternalLink
-              href={item.url}
-              onClick={onOfficialLinkClick}
-              className="font-medium text-primary underline-offset-2 hover:underline"
-            >
-              {item.labelZh}
-            </ReportExternalLink>
-            {item.noteZh ? (
-              <p className={`mt-1 ${reportMetaClass}`}>{item.noteZh}</p>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </section>
+    </details>
 
     <div role="note" className="px-1 py-2 sm:px-0" aria-label="報告免責">
-      <p className={`flex items-start gap-1.5 ${reportMetaClass}`}>
+      <p className={`flex items-start gap-1.5 break-keep ${reportMetaClass}`}>
         <Info className="mt-0.5 size-3.5 shrink-0 text-primary/60" aria-hidden />
         <span>
-          本報告為公開資料摘要及風險參考分檔，非信貸報告，非對承辦商的推薦。
+          本報告為公開資料摘要及風險參考分檔，非信貸報告，非對
+          <span className="whitespace-nowrap">承辦商</span>
+          的推薦。
         </span>
       </p>
     </div>

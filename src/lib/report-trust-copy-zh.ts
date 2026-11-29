@@ -3,7 +3,7 @@
  * UI-only constants — not written to RiskReport; no REPORT_VERSION bump.
  */
 
-/** Shown under 查證摘要. Explains public-response placeholders; not stored on the report. */
+/** Shown inside「報告範圍及限制」. Explains public-response placeholders; not stored on the report. */
 export const THIRD_PARTY_REDACTION_NOTICE_ZH =
   "為保障私隱，報告引述嘅網上內容入面第三者嘅姓名、電話、地址等，已用 [姓名]、[電話]、[地址] 等代替。公司名稱同官方登記資料照原樣顯示。";
 
@@ -65,7 +65,11 @@ export const REPORT_TRUST_NEGATED_ALLOWLIST_ZH = [
 ] as const;
 
 export const CONTRACT_CHECKLIST_HEADING_ZH = "簽約前可參考提問";
+/** @deprecated No longer a section heading. Questions sit under SIGNING_PREP_HEADING_ZH. */
 export const CONTRACT_CHECKLIST_HEADING_WITH_ACTIONABLE_ZH = "通用簽約提問";
+
+export const SIGNING_PREP_HEADING_ZH = "簽約前準備";
+export const SELF_VERIFY_HEADING_ZH = "自行再查";
 
 export const DEFAULT_CONTRACT_CHECKLIST_ZH: readonly string[] = [
   "訂金佔總價幾多？俾錢之前有冇睇過正式合約同圖則？",
@@ -76,7 +80,7 @@ export const DEFAULT_CONTRACT_CHECKLIST_ZH: readonly string[] = [
   "如果延誤或者做唔完，合約有冇寫明終止、退款或者交俾第三方接手嘅安排？",
 ];
 
-export const NEXT_STEPS_HEADING_ZH = "下一步點做";
+export const NEXT_STEPS_HEADING_ZH = "下一步";
 export const NEXT_STEPS_INTRO_ZH =
   "以下係簽約前常見嘅核實步驟，唔係本次查證結果。";
 
@@ -109,11 +113,11 @@ export const NEXT_STEPS_ITEMS_ZH: readonly string[] = NEXT_STEPS_ITEMS.map(
   (i) => i.text,
 );
 
-export const REPORT_SCOPE_LIMITS_HEADING_ZH = "呢份報告查唔到乜";
+export const REPORT_SCOPE_LIMITS_HEADING_ZH = "報告範圍及限制";
 
 export const REPORT_SCOPE_LIMITS_BULLETS_ZH: readonly string[] = [
   "獨資或合夥經營、個人師傅：如果冇公司名稱，或者對唔到公開名冊，報告可能只得好少資料；就算判詞或者其他來源寫住「獨資經營」，都唔等於已經核實對方身份。",
-  "法庭審訊案件表：本報告唔顯示審訊案件表資料，你可以自行查閱官方頁面（報告頂部「一鍵查證」有連結）。",
+  "審訊案件表見上面『自行再查』。",
   "冇公開判詞嘅糾紛：私下協商、律師信，以及大部分小額錢債申索（一般唔會發布判詞），未必會出現喺本報告已匯入嘅司法機構判詞或者公開討論摘要入面。",
   "本報告唔涵蓋消費者委員會投訴紀錄。",
   "公司內部紀錄、私人訊息同已刪除嘅帖文，唔喺網上搜尋同本系統摘錄範圍內。",
@@ -140,8 +144,25 @@ export const DAILY_CAUSE_LIST_LINK_LABEL_ZH = "司法機構審訊案件表（官
 export const DAILY_CAUSE_LIST_FORM_NOTE_ZH =
   "撳掣會喺司法機構網站用公司名稱搜尋今日（香港時間）嘅審訊案件表；星期日、公眾假期或者今日未有案件表就會搵唔到，搵唔到亦唔代表冇案件。其他日子請喺司法機構網站揀日期再搜尋。唔包括判決或者案件結果。";
 
+/** Visible one-liner beside the cause-list control. The long note stays in an info tip. */
+export const DAILY_CAUSE_LIST_VISIBLE_NOTE_ZH =
+  "只查今日（香港時間）案件表；搵唔到唔代表冇案件。";
+
+/** Sentence that appears only in DAILY_CAUSE_LIST_HERO_NOTE_ZH; kept in the info tip. */
+export const DAILY_CAUSE_LIST_NO_PUBLIC_JUDGMENT_ZH =
+  "小額錢債審裁處案件一般冇公開判詞。";
+
 export const DAILY_CAUSE_LIST_HERO_NOTE_ZH =
   "審訊案件表請喺司法機構網站自行查閱；小額錢債審裁處案件一般冇公開判詞。";
+
+/** Looked up, zero matched judgments, and legalRegistryAsOf is present. */
+export function legalEventsNoneFoundZh(asOfHkt: string): string {
+  return `本站已匯入嘅判詞庫未有對應紀錄（截至 ${asOfHkt}）。冇判詞唔代表冇糾紛，見『自行再查』。`;
+}
+
+/** This report did not compare the judgment library. */
+export const LEGAL_EVENTS_NOT_COMPARED_ZH =
+  "今次報告未有對照本站判詞庫，冇顯示判詞唔代表冇紀錄。可以用下面『自行再查』嘅官方網站自行查閱。";
 
 export const NON_LIMITED_NOTICE_HEADING_ZH = "非有限公司提示";
 
@@ -276,7 +297,7 @@ export const UNVERIFIED_COMPANY_REGISTRATION_EXEMPTED_LINK_LABEL_ZH =
   "屋宇署「指定豁免工程」";
 
 export const UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH =
-  "你可以參考下面「下一步點做」清單。";
+  "你可以參考下面「簽約前準備」清單。";
 
 export const LEGAL_EVENT_SOURCE_LINK_LABEL_ZH = "司法機構判詞（官方）";
 
@@ -297,6 +318,7 @@ export const CR_IDENTITY_NOT_FOUND_ZH =
 export const CR_IDENTITY_INCONCLUSIVE_ZH =
   "公司註冊處開放數據有結果，但未能確定與此名稱屬同一公司，故不顯示公司資料。";
 
+/** @deprecated Independent section removed. Links live on the identity card and「自行再查」. */
 export const OFFICIAL_VERIFY_SECTION_HEADING_ZH = "官方來源";
 
 export const COPY_COMPANY_NAME_BUTTON_ZH = "複製公司全名";
@@ -329,6 +351,8 @@ export function collectReportTrustCopyStrings(): string[] {
   const parts: string[] = [
     CONTRACT_CHECKLIST_HEADING_ZH,
     CONTRACT_CHECKLIST_HEADING_WITH_ACTIONABLE_ZH,
+    SIGNING_PREP_HEADING_ZH,
+    SELF_VERIFY_HEADING_ZH,
     NEXT_STEPS_HEADING_ZH,
     NEXT_STEPS_INTRO_ZH,
     ...NEXT_STEPS_ITEMS_ZH,
@@ -343,7 +367,11 @@ export function collectReportTrustCopyStrings(): string[] {
     ...DAILY_CAUSE_LIST_SELF_SERVICE_BODY_ZH,
     DAILY_CAUSE_LIST_LINK_LABEL_ZH,
     DAILY_CAUSE_LIST_FORM_NOTE_ZH,
+    DAILY_CAUSE_LIST_VISIBLE_NOTE_ZH,
+    DAILY_CAUSE_LIST_NO_PUBLIC_JUDGMENT_ZH,
     DAILY_CAUSE_LIST_HERO_NOTE_ZH,
+    legalEventsNoneFoundZh("2026-10-18 01:47 (HKT)"),
+    LEGAL_EVENTS_NOT_COMPARED_ZH,
     NON_LIMITED_NOTICE_HEADING_ZH,
     NON_LIMITED_CONTRACTOR_NOTICE_ZH,
     UNVERIFIED_COMPANY_REGISTRATION_ALERT_HEADING_ZH,

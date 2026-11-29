@@ -1,7 +1,17 @@
-import { Building2 } from "lucide-react";
+import { Building2, ExternalLink } from "lucide-react";
+import type { ReactNode } from "react";
 import { CopyCompanyNameButton } from "@/components/CopyCompanyNameButton";
-import { officialVerifyCopyName } from "@/lib/official-verify-links";
+import { ReportInfoTip } from "@/components/ReportInfoTip";
+import { buildBdMwcRegistrySearchUrl } from "@/lib/bd-mwc-registry-url";
+import {
+  buildOfficialVerifyLinks,
+  officialVerifyCopyName,
+} from "@/lib/official-verify-links";
 import { formatReportGeneratedAtHkt } from "@/lib/format-report-generated-at";
+import {
+  formatMwcExpiryDateZh,
+  isMwcExpiryBeforeReport,
+} from "@/lib/mwc-registry-display";
 import type {
   CompaniesRegistryCandidate,
   RiskReport,
@@ -23,8 +33,11 @@ import {
   crBrNoCompareNoteZh,
   crHintIncorporationUnderOneYearZh,
 } from "@/lib/report-trust-copy-zh";
+import { nonLinkFallbackClasses, safeHttpUrl } from "@/lib/safe-http-url";
 import {
   reportBodyTextClass,
+  reportExternalLinkTouchClass,
+  reportH2SectionClass,
   reportH3CardClass,
   reportMetaTextClass,
 } from "@/lib/report-tokens";
@@ -89,23 +102,141 @@ const identityDdClass =
 const identityEnClass =
   "min-w-0 flex-1 text-[13px] leading-[18px] text-foreground/90";
 
+function IdentityLink({
+  href,
+  children,
+  onClick,
+}: {
+  href: string;
+  children: ReactNode;
+  onClick?: () => void;
+}) {
+  const safe = safeHttpUrl(href);
+  const classes = `inline-flex min-h-11 items-center font-medium text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`;
+  if (!safe) {
+    return (
+      <span
+        className={`inline-flex min-h-11 items-center ${reportExternalLinkTouchClass} ${nonLinkFallbackClasses(classes)} text-foreground`}
+      >
+        {children}
+      </span>
+    );
+  }
+  return (
+    <a
+      href={safe}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onClick}
+      className={classes}
+    >
+      {children}
+      <ExternalLink className="ms-1 inline size-3.5 shrink-0 opacity-80" aria-hidden />
+      <span className="sr-only">（新分頁開啟）</span>
+    </a>
+  );
+}
+
+function MwcRegisterDetails({ report }: { report: RiskReport }) {
+  const officialRegister = report.official.details;
+  if (!officialRegister) return null;
+  const mwcHref =
+    report.evaluation.complianceTrack.licenseStatus === "active"
+      ? safeHttpUrl(
+          buildBdMwcRegistrySearchUrl({
+            companyName:
+              officialRegister.companyName ?? report.entity.searchLabelUsed,
+            registrationNo: officialRegister.registrationNo,
+          }) ?? "",
+        )
+      : null;
+  const name = (
+    <>
+      {officialRegister.companyName}
+      {officialRegister.registrationNo
+        ? `（${officialRegister.registrationNo}）`
+        : ""}
+    </>
+  );
+
+  return (
+    <div>
+      <h3 id="mwc-register-heading" className={reportH3CardClass}>
+        政府名冊
+      </h3>
+      {mwcHref ? (
+        <a
+          href={mwcHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`mt-2 inline-flex min-h-11 items-center gap-1 text-[15px] leading-relaxed text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`}
+        >
+          {name}
+          <ExternalLink className="size-3 shrink-0 opacity-80" aria-hidden />
+          <span className="sr-only">於屋宇署公開名冊查閱</span>
+        </a>
+      ) : (
+        <p className="mt-2 text-[15px] leading-relaxed text-foreground/90">{name}</p>
+      )}
+      {officialRegister.expiryDate ? (
+        <p className={`mt-1.5 ${reportMetaTextClass}`}>
+          名冊記錄屆滿日：
+          {formatMwcExpiryDateZh(officialRegister.expiryDate)}
+          {isMwcExpiryBeforeReport(
+            officialRegister.expiryDate,
+            report.generatedAt,
+          ) ? (
+            <span className="mt-1 block">
+              匯入資料顯示屆滿日已過，請以屋宇署即時名冊核實是否仍有效。
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {officialRegister.authorizedSignatory ? (
+        <p className={`mt-1 ${reportMetaTextClass}`}>
+          獲授權簽署人：{officialRegister.authorizedSignatory}
+        </p>
+      ) : null}
+      {officialRegister.registryDataAsOf ? (
+        <p className={`mt-2 ${reportMetaTextClass}`}>
+          名冊摘錄截至{" "}
+          <time dateTime={officialRegister.registryDataAsOf}>
+            {formatReportGeneratedAtHkt(officialRegister.registryDataAsOf)}
+          </time>
+          ；請以屋宇署連結核對。
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function CompanyIdentityCard({
   report,
   emphasize = false,
+  onOfficialLinkClick,
 }: {
   report: RiskReport;
   emphasize?: boolean;
+  onOfficialLinkClick?: () => void;
 }) {
   const cr = report.official.companiesRegistry;
-  if (!cr || cr.lookupStatus === "skipped") return null;
+  const crBody = cr && cr.lookupStatus !== "skipped" ? cr : null;
+  const identityLinks = buildOfficialVerifyLinks(report).filter(
+    (link) => link.group === "identity",
+  );
 
   const copyName = officialVerifyCopyName(report);
-  const isMatched =
-    cr.lookupStatus === "ok" && cr.matched === true && !cr.matchAmbiguous;
-  const showIncorporationHint =
+  const isMatched = Boolean(
+    crBody &&
+      crBody.lookupStatus === "ok" &&
+      crBody.matched === true &&
+      !crBody.matchAmbiguous,
+  );
+  const showIncorporationHint = Boolean(
     isMatched &&
-    cr.incorporationDate &&
-    cr.hints.includes("incorporation_under_one_year");
+      crBody?.incorporationDate &&
+      crBody.hints.includes("incorporation_under_one_year"),
+  );
 
   return (
     <section
@@ -114,114 +245,116 @@ export function CompanyIdentityCard({
     >
       <h2
         id="cr-identity-heading"
-        className={`flex items-center gap-2 ${reportH3CardClass}`}
+        className={`flex items-center gap-2 ${reportH2SectionClass}`}
       >
         <Building2 className="size-5 shrink-0 text-primary" aria-hidden />
         {CR_IDENTITY_CARD_HEADING_ZH}
       </h2>
 
       <div className="mt-2 space-y-2">
-        {isMatched ? (
+        {crBody && isMatched ? (
           <>
             <dl className="space-y-1">
-              {cr.brNo?.trim() ? (
+              {crBody.brNo?.trim() ? (
                 <div className="flex flex-row items-center gap-x-2">
                   <dt className={identityDtClass}>
                     {CR_IDENTITY_FIELD_LABELS_ZH.brNo}
                   </dt>
                   <dd className={`${identityDdClass} font-mono tabular-nums`}>
-                    {cr.brNo}
+                    {crBody.brNo}
                   </dd>
                 </div>
               ) : null}
-              {cr.nameZh?.trim() ? (
+              {crBody.nameZh?.trim() ? (
                 <div className="flex flex-row items-center gap-x-2">
                   <dt className={identityDtClass}>
                     {CR_IDENTITY_FIELD_LABELS_ZH.nameZh}
                   </dt>
                   <dd className={`${identityDdClass} flex flex-wrap items-center gap-1`}>
-                    <span>{cr.nameZh}</span>
+                    <span>{crBody.nameZh}</span>
                     {copyName ? (
                       <CopyCompanyNameButton text={copyName} />
                     ) : null}
                   </dd>
                 </div>
               ) : null}
-              {cr.nameEn?.trim() ? (
+              {crBody.nameEn?.trim() ? (
                 <div className="flex flex-row items-center gap-x-2">
                   <dt className={identityDtClass}>
                     {CR_IDENTITY_FIELD_LABELS_ZH.nameEn}
                   </dt>
-                  <dd className={identityEnClass}>{cr.nameEn}</dd>
+                  <dd className={identityEnClass}>{crBody.nameEn}</dd>
                 </div>
               ) : null}
-              {cr.companyType?.trim() ? (
+              {crBody.companyType?.trim() ? (
                 <div className="flex flex-row items-center gap-x-2">
                   <dt className={identityDtClass}>
                     {CR_IDENTITY_FIELD_LABELS_ZH.companyType}
                   </dt>
-                  <dd className={identityDdClass}>{cr.companyType}</dd>
+                  <dd className={identityDdClass}>{crBody.companyType}</dd>
                 </div>
               ) : null}
-              {cr.incorporationDate ? (
+              {crBody.incorporationDate ? (
                 <div className="flex flex-row items-center gap-x-2">
                   <dt className={identityDtClass}>
                     {CR_IDENTITY_FIELD_LABELS_ZH.incorporationDate}
                   </dt>
                   <dd className={identityDdClass}>
-                    <time dateTime={cr.incorporationDate}>
-                      {cr.incorporationDate}
+                    <time dateTime={crBody.incorporationDate}>
+                      {crBody.incorporationDate}
                     </time>
                   </dd>
                 </div>
               ) : null}
             </dl>
             <p className="text-xs leading-[18px] text-muted-foreground">
-              <CrSourceAttribution retrievedAt={cr.retrievedAt} />
+              <CrSourceAttribution retrievedAt={crBody.retrievedAt} />
               <span> {CR_DATA_ATTRIBUTION_ZH}</span>
-              {cr.brNo?.trim() ? (
-                <span> {crBrNoCompareNoteZh(cr.brNo)}</span>
+              {crBody.brNo?.trim() ? (
+                <span> {crBrNoCompareNoteZh(crBody.brNo)}</span>
               ) : null}
             </p>
-            {showIncorporationHint && cr.incorporationDate ? (
+            {showIncorporationHint && crBody.incorporationDate ? (
               <p className={`${reportBodyClass} text-muted-foreground`}>
-                {crHintIncorporationUnderOneYearZh(cr.incorporationDate)}
+                {crHintIncorporationUnderOneYearZh(crBody.incorporationDate)}
               </p>
             ) : null}
           </>
         ) : null}
 
-        {cr.matchAmbiguous ? (
+        {crBody?.matchAmbiguous ? (
           <>
             <p className={reportBodyClass}>{CR_IDENTITY_AMBIGUOUS_ZH}</p>
             <p className={reportMetaClass}>
-              <CrSourceAttribution retrievedAt={cr.retrievedAt} />
+              <CrSourceAttribution retrievedAt={crBody.retrievedAt} />
               <span> {CR_DATA_ATTRIBUTION_ZH}</span>
             </p>
           </>
         ) : null}
 
-        {cr.lookupStatus === "ok" &&
-        cr.matched !== true &&
-        !cr.matchAmbiguous ? (
+        {crBody &&
+        crBody.lookupStatus === "ok" &&
+        crBody.matched !== true &&
+        !crBody.matchAmbiguous ? (
           <>
-            {cr.candidateNames && cr.candidateNames.length > 0 ? (
-              <CrCandidateList names={cr.candidateNames} />
+            {crBody.candidateNames && crBody.candidateNames.length > 0 ? (
+              <CrCandidateList names={crBody.candidateNames} />
             ) : (
               <p className={reportBodyClass}>
-                {cr.hints.includes("not_found_in_active_list")
+                {crBody.hints.includes("not_found_in_active_list")
                   ? CR_IDENTITY_NOT_FOUND_ZH
                   : CR_IDENTITY_INCONCLUSIVE_ZH}
               </p>
             )}
             <p className={reportMetaClass}>
-              <CrSourceAttribution retrievedAt={cr.retrievedAt} />
+              <CrSourceAttribution retrievedAt={crBody.retrievedAt} />
               <span> {CR_DATA_ATTRIBUTION_ZH}</span>
             </p>
           </>
         ) : null}
 
-        {cr.lookupStatus === "error" || cr.lookupStatus === "timeout" ? (
+        {crBody &&
+        (crBody.lookupStatus === "error" || crBody.lookupStatus === "timeout") ? (
           <div role="status">
             <h3
               id="cr-lookup-unavailable-heading"
@@ -234,6 +367,26 @@ export function CompanyIdentityCard({
             </p>
           </div>
         ) : null}
+
+        <MwcRegisterDetails report={report} />
+
+        <ul
+          data-testid="company-identity-links"
+          className="list-none space-y-1 p-0"
+        >
+          {identityLinks.map((item) => (
+            <li key={item.id}>
+              <IdentityLink href={item.url} onClick={onOfficialLinkClick}>
+                {item.labelZh}
+              </IdentityLink>
+              {item.noteZh ? (
+                <ReportInfoTip label={`${item.labelZh}備註`}>
+                  <p>{item.noteZh}</p>
+                </ReportInfoTip>
+              ) : null}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

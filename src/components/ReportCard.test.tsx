@@ -7,6 +7,8 @@ import { safeHttpUrl } from "@/lib/safe-http-url";
 import { buildEvaluationStub } from "@/lib/evaluation-stub";
 import type { RiskReport } from "@/lib/report-schema";
 import { LEGAL_LOOKUP_DEGRADED_SECTION_ZH } from "@/lib/legal-event-display";
+import { JUDICIARY_DCL_SEARCH_ACTION, buildJudiciaryDeepLinks } from "@/lib/judiciary-search-deep-links";
+import { buildOfficialVerifyLinks } from "@/lib/official-verify-links";
 import {
   DEFAULT_CONTRACT_CHECKLIST_ZH,
   LEGAL_EVENT_SOURCE_LINK_LABEL_ZH,
@@ -282,7 +284,9 @@ describe("ReportCard report trust (PR-BC)", () => {
     assertClean(container.textContent ?? "");
     expect(screen.getAllByText(CR_LOOKUP_DEGRADED_ZH)).toHaveLength(1);
     expect(screen.getByText(CR_LOOKUP_UNAVAILABLE_HEADING_ZH)).toBeTruthy();
-    expect(screen.getByText(CR_STATUS_CHIP_UNAVAILABLE_ZH)).toBeTruthy();
+    expect(container.querySelector("header")?.textContent ?? "").not.toContain(
+      CR_STATUS_CHIP_UNAVAILABLE_ZH,
+    );
     expect(screen.getByText(OFF_REGISTER_CR_UNAVAILABLE_LEAD_ZH)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByText(MWC_MISS_NOTE_HEADING_ZH)).toBeTruthy();
@@ -298,7 +302,7 @@ describe("ReportCard report trust (PR-BC)", () => {
   });
 
   it("CR candidates + MWC miss：相近名稱同報價 CTA 都睇到", () => {
-    render(
+    const { container } = render(
       <ReportCard
         report={minimalReport({
           official: {
@@ -318,7 +322,9 @@ describe("ReportCard report trust (PR-BC)", () => {
         })}
       />,
     );
-    expect(screen.getByText(CR_STATUS_CHIP_CANDIDATES_ZH)).toBeTruthy();
+    expect(container.querySelector("header")?.textContent ?? "").not.toContain(
+      CR_STATUS_CHIP_CANDIDATES_ZH,
+    );
     const candidates = screen.getByRole("region", { name: "可能相關的公司" });
     expect(candidates.textContent).toContain("其他工程有限公司");
     expect(candidates.textContent).toContain("C9000001");
@@ -531,22 +537,80 @@ describe("ReportCard report trust (PR-BC)", () => {
     expect(screen.getAllByText(LEGAL_EVENT_SOURCE_LINK_LABEL_ZH)[0]).toBeTruthy();
   });
 
-  it("官方來源：ICRIS note、ORO 收費註；唔含百樓圖網；喺報告限制之後", () => {
+  it("官方連結改喺身份卡同自行再查；notes 經 ⓘ 可讀；唔含百樓圖網；冇獨立官方來源", () => {
     const { container } = render(<ReportCard report={minimalReport()} />);
     assertClean(container.textContent ?? "");
-    expect(container.textContent).toContain(OFFICIAL_VERIFY_SECTION_HEADING_ZH);
+    expect(container.textContent).not.toContain(OFFICIAL_VERIFY_SECTION_HEADING_ZH);
+    expect(container.querySelector("#official-verify-heading")).toBeNull();
     expect(container.textContent).not.toContain("官方查證連結");
+    expect(container.textContent).not.toContain("一鍵查證");
     expect(container.textContent).toContain(ICRIS_SELF_SERVICE_NOTE_ZH);
     expect(container.textContent).toContain(ORO_SELF_SERVICE_NOTE_ZH);
     expect(container.textContent).not.toContain("百樓圖網");
+    const identity = container.querySelector(
+      "[data-testid=company-identity-links]",
+    );
+    const selfVerify = container.querySelector("[data-testid=self-verify]");
+    expect(identity?.textContent).toContain(ICRIS_SELF_SERVICE_NOTE_ZH);
+    expect(selfVerify?.textContent).toContain(ORO_SELF_SERVICE_NOTE_ZH);
     const limitsIdx = container.textContent!.indexOf(
       REPORT_SCOPE_LIMITS_HEADING_ZH,
     );
-    const officialIdx = container.textContent!.indexOf(
-      OFFICIAL_VERIFY_SECTION_HEADING_ZH,
-    );
-    expect(limitsIdx).toBeGreaterThan(-1);
-    expect(officialIdx).toBeGreaterThan(limitsIdx);
+    const identityIdx = container.textContent!.indexOf("公司身份（公司註冊處）");
+    expect(identityIdx).toBeGreaterThan(-1);
+    expect(limitsIdx).toBeGreaterThan(identityIdx);
+  });
+
+  it("身份卡同自行再查嘅 href／form action 對等原先一鍵查證加官方來源", () => {
+    const evaluation = buildEvaluationStub({
+      overallGrade: "B",
+      confidence: "high",
+      mwcMatched: true,
+      boundHitCount: 0,
+      highlightCount: 0,
+    });
+    const report = minimalReport({
+      evaluation,
+      official: {
+        mwcMatched: true,
+        details: {
+          companyName: "合成測試有限公司",
+          registrationNo: "MWC12345",
+        },
+        companiesRegistry: crRegistry({ matched: true, nameZh: "合成測試有限公司" }),
+      },
+    });
+    const { container } = render(<ReportCard report={report} />);
+    const expected = new Set<string>();
+    const official = buildOfficialVerifyLinks(report);
+    for (const link of official) expected.add(link.url);
+    const judiciary = buildJudiciaryDeepLinks(report.entity.searchLabelUsed);
+    expected.add(judiciary.lrsPartiesSearch);
+    expected.add(judiciary.hkliiSearch);
+    expected.add(JUDICIARY_DCL_SEARCH_ACTION);
+    const actual = new Set<string>();
+    for (const root of [
+      container.querySelector("[data-testid=company-identity-links]"),
+      container.querySelector("[data-testid=self-verify]"),
+    ]) {
+      root?.querySelectorAll("a[href]").forEach((anchor) => {
+        const href = anchor.getAttribute("href");
+        if (href) actual.add(href);
+      });
+      root?.querySelectorAll("form[action]").forEach((form) => {
+        const action = form.getAttribute("action");
+        if (action) actual.add(action);
+      });
+    }
+    expect([...actual].sort()).toEqual([...expected].sort());
+    const bd = official.find((link) => link.id === "bd-register");
+    expect(bd?.url).toContain("MWC12345");
+    expect(
+      container.querySelector(
+        `[data-testid=company-identity-links] a[href="${bd?.url}"]`,
+      ),
+    ).not.toBeNull();
+    expect(container.querySelector("#official-verify-heading")).toBeNull();
   });
 
   it("審訊案件表掣只得一個", () => {

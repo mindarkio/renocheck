@@ -12,11 +12,14 @@ import {
   ORO_SELF_SERVICE_NOTE_ZH,
 } from "./report-trust-copy-zh";
 
+export type OfficialVerifyGroup = "identity" | "self-verify";
+
 export type OfficialVerifyLink = {
   id: string;
   labelZh: string;
   url: string;
   noteZh?: string;
+  group: OfficialVerifyGroup;
 };
 
 /** Name to copy for CR / IRD self-service (no invented values). */
@@ -39,24 +42,28 @@ export function buildOfficialVerifyLinks(report: RiskReport): OfficialVerifyLink
       labelZh: OFFICIAL_VERIFY_LINK_LABELS.icris,
       url: ICRIS_HOME_URL,
       noteZh: ICRIS_SELF_SERVICE_NOTE_ZH,
+      group: "identity",
     },
     {
       id: "br-enquiry",
       labelZh: OFFICIAL_VERIFY_LINK_LABELS.brEnquiry,
       url: IRD_BR_ENQUIRY_URL,
       noteZh: BR_ENQUIRY_SELF_SERVICE_NOTE_ZH,
+      group: "identity",
     },
     {
       id: "oro",
       labelZh: OFFICIAL_VERIFY_LINK_LABELS.oro,
       url: ORO_INFO_HOME_URL,
       noteZh: ORO_SELF_SERVICE_NOTE_ZH,
+      group: "self-verify",
     },
     {
       id: "bd-register",
       labelZh: OFFICIAL_VERIFY_LINK_LABELS.bdRegister,
       url: BD_MWC_REGISTER_SEARCH_URL,
       noteZh: OFFICIAL_VERIFY_LINK_NOTES.bdRegister,
+      group: "identity",
     },
   ];
 
