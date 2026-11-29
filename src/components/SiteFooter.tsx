@@ -30,7 +30,7 @@ const legalLineClass =
 /** Phone row only. Desktop already shows these five in the header. */
 const footerLinkClass = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-0 text-center text-xs text-primary-foreground/92 transition-colors hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
 
-const footerMetaLinkClass = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-1 text-center text-xs text-primary-foreground/70 hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
+const footerMetaLinkClass = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-1 text-center text-xs text-primary-foreground/80 hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
 
 function FooterEmail() {
   return (
@@ -88,7 +88,7 @@ export function SiteFooter() {
         </nav>
 
         <p
-          className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-primary-foreground/70 sm:hidden"
+          className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-primary-foreground/80 sm:hidden"
           data-testid="footer-meta-mobile"
         >
           <FooterEmail />
@@ -97,7 +97,7 @@ export function SiteFooter() {
         </p>
 
         <p
-          className="mt-1.5 hidden flex-wrap items-center justify-center gap-x-2 text-xs text-primary-foreground/70 sm:flex"
+          className="mt-1.5 hidden flex-wrap items-center justify-center gap-x-2 text-xs text-primary-foreground/80 sm:flex"
           data-testid="footer-meta-desktop"
         >
           <Link

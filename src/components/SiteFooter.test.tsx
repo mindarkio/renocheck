@@ -90,7 +90,12 @@ describe("SiteFooter quote link", () => {
     expect(desktop.className).toContain("hidden");
     expect(desktop.className).toContain("sm:flex");
     expect(desktop.className).not.toContain("lg:");
-    expect(desktop.className).toContain("text-primary-foreground/70");
+    expect(desktop.className).toContain("text-primary-foreground/80");
+    expect(desktop.className).not.toContain("/70");
+    const desktopDisclaimer = desktop.querySelector("a");
+    expect(desktopDisclaimer?.textContent).toBe("免責聲明");
+    expect(desktopDisclaimer?.className).toContain("text-primary-foreground/80");
+    expect(desktopDisclaimer?.className).not.toContain("/70");
     expect(desktop.textContent).toContain("免責聲明");
     expect(desktop.textContent).toContain(`v${APP_VERSION}`);
     for (const label of ["裝修指南", QUOTE_PAGE_NAV_LABEL_ZH, "點樣運作", "常見問題", "關於"]) {
@@ -99,7 +104,8 @@ describe("SiteFooter quote link", () => {
 
     const phoneMeta = screen.getByTestId("footer-meta-mobile");
     expect(phoneMeta.className).toContain("sm:hidden");
-    expect(phoneMeta.className).toContain("text-primary-foreground/70");
+    expect(phoneMeta.className).toContain("text-primary-foreground/80");
+    expect(phoneMeta.className).not.toContain("/70");
     expect(phoneMeta.textContent).toContain("hello@renocheck.homes");
     expect(phoneMeta.textContent).toContain(`v${APP_VERSION}`);
     expect(phoneMeta.textContent).not.toContain("免責聲明");
