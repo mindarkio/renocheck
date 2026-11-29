@@ -3,10 +3,21 @@ import { defaultContractChecklist } from "./contract-checklist";
 import { buildJudiciaryDeepLinks } from "./judiciary-search-deep-links";
 import {
   collectReportTrustCopyStrings,
+  DAILY_CAUSE_LIST_HERO_NOTE_ZH,
+  DAILY_CAUSE_LIST_NO_PUBLIC_JUDGMENT_ZH,
+  DAILY_CAUSE_LIST_VISIBLE_NOTE_ZH,
   DEFAULT_CONTRACT_CHECKLIST_ZH,
   JUDICIARY_DAILY_CAUSE_LIST_URL,
+  LEGAL_EVENTS_NOT_COMPARED_ZH,
+  NEXT_STEPS_HEADING_ZH,
+  REPORT_SCOPE_LIMITS_BULLETS_ZH,
+  REPORT_SCOPE_LIMITS_HEADING_ZH,
   REPORT_TRUST_FORBIDDEN_ZH,
   REPORT_TRUST_NEGATED_ALLOWLIST_ZH,
+  SELF_VERIFY_HEADING_ZH,
+  SIGNING_PREP_HEADING_ZH,
+  UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH,
+  legalEventsNoneFoundZh,
 } from "./report-trust-copy-zh";
 
 function assertClean(text: string): void {
@@ -54,6 +65,44 @@ describe("report-trust-copy-zh", () => {
     expect(
       buildJudiciaryDeepLinks("合成測試有限公司").dailyCauseListSearch,
     ).toBe(JUDICIARY_DAILY_CAUSE_LIST_URL);
+  });
+
+  it("locks the 2026-11-29 headings, cause-list line, and pointers", () => {
+    expect(REPORT_SCOPE_LIMITS_HEADING_ZH).toBe("報告範圍及限制");
+    expect(NEXT_STEPS_HEADING_ZH).toBe("下一步");
+    expect(SIGNING_PREP_HEADING_ZH).toBe("簽約前準備");
+    expect(SELF_VERIFY_HEADING_ZH).toBe("自行再查");
+    expect(REPORT_SCOPE_LIMITS_BULLETS_ZH).toHaveLength(8);
+    expect(REPORT_SCOPE_LIMITS_BULLETS_ZH[1]).toBe("審訊案件表見上面『自行再查』。");
+    expect(DAILY_CAUSE_LIST_VISIBLE_NOTE_ZH).toBe(
+      "只查今日（香港時間）案件表；搵唔到唔代表冇案件。",
+    );
+    expect(DAILY_CAUSE_LIST_HERO_NOTE_ZH).toContain(
+      DAILY_CAUSE_LIST_NO_PUBLIC_JUDGMENT_ZH.replace(/。$/, ""),
+    );
+    expect(legalEventsNoneFoundZh("2026-10-18 01:47 (HKT)")).toBe(
+      "本站已匯入嘅判詞庫未有對應紀錄（截至 2026-10-18 01:47 (HKT)）。冇判詞唔代表冇糾紛，見『自行再查』。",
+    );
+    expect(LEGAL_EVENTS_NOT_COMPARED_ZH).toBe(
+      "今次報告未有對照本站判詞庫，冇顯示判詞唔代表冇紀錄。可以用下面『自行再查』嘅官方網站自行查閱。",
+    );
+    expect(UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH).toBe(
+      "你可以參考下面「簽約前準備」清單。",
+    );
+    assertClean(
+      [
+        REPORT_SCOPE_LIMITS_HEADING_ZH,
+        NEXT_STEPS_HEADING_ZH,
+        SIGNING_PREP_HEADING_ZH,
+        SELF_VERIFY_HEADING_ZH,
+        REPORT_SCOPE_LIMITS_BULLETS_ZH[1],
+        DAILY_CAUSE_LIST_VISIBLE_NOTE_ZH,
+        DAILY_CAUSE_LIST_NO_PUBLIC_JUDGMENT_ZH,
+        legalEventsNoneFoundZh("2026-10-18 01:47 (HKT)"),
+        LEGAL_EVENTS_NOT_COMPARED_ZH,
+        UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH,
+      ].join("\n"),
+    );
   });
 
   it("copy avoids banned substrings", () => {

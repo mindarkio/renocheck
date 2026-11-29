@@ -8,7 +8,6 @@ import {
   hktDateDdmmyyyy,
 } from "@/lib/judiciary-search-deep-links";
 import {
-  DAILY_CAUSE_LIST_FORM_NOTE_ZH,
   DAILY_CAUSE_LIST_LINK_LABEL_ZH,
   JUDICIARY_DAILY_CAUSE_LIST_URL,
 } from "@/lib/report-trust-copy-zh";
@@ -17,16 +16,14 @@ import { safeHttpUrl } from "@/lib/safe-http-url";
 const noopSubscribe = () => () => {};
 
 const DEFAULT_BUTTON_CLASS =
-  "inline-flex cursor-pointer items-center underline-offset-2 hover:underline";
+  "inline-flex min-h-11 cursor-pointer items-center underline-offset-2 hover:underline";
 
 export function DailyCauseListSearchForm({
   partyName,
   className,
-  noteClassName,
 }: {
   partyName: string;
   className?: string;
-  noteClassName?: string;
 }) {
   const dateRef = useRef<HTMLInputElement>(null);
   // false during SSR / before hydration, so the button cannot post an empty date.
@@ -90,11 +87,6 @@ export function DailyCauseListSearchForm({
           <span className="sr-only">（新分頁開啟）</span>
         </button>
       </form>
-      <span
-        className={`mt-0.5 block text-xs leading-[1.6] sm:text-sm ${noteClassName ?? "text-primary-foreground/80"}`}
-      >
-        {DAILY_CAUSE_LIST_FORM_NOTE_ZH}
-      </span>
     </div>
   );
 }

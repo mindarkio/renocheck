@@ -80,6 +80,12 @@ describe("LegalEventsTable", () => {
 
     expect(container.textContent).toContain("—");
     expect(container.textContent).toContain(LEGAL_EVENTS_SCOPE_ZH);
+    expect(container.innerHTML).not.toContain("lg:sr-only");
+    expect(container.innerHTML).not.toContain(">·<");
+    for (const dt of container.querySelectorAll("dt")) {
+      expect(dt.className).not.toContain("sr-only");
+      expect(dt.nextElementSibling?.tagName).toBe("DD");
+    }
     expect(container.textContent).toContain("合成匹配理由");
     expect(
       screen.getAllByText(LEGAL_EVENT_SOURCE_LINK_LABEL_ZH).length,

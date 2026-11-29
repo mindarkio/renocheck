@@ -59,30 +59,39 @@ function report(withHighlight: boolean): RiskReport {
 }
 
 describe("ReportCard third-party redaction notice", () => {
-  it("renders the approved notice under the AI summary", () => {
+  it("renders the approved notice inside report limits, not the hero", () => {
     expect(THIRD_PARTY_REDACTION_NOTICE_ZH).toBe(APPROVED_NOTICE_ZH);
-    render(<ReportCard report={report(false)} />);
-    const summaryRegion = document.getElementById("summary-heading")?.parentElement;
-    expect(summaryRegion?.textContent).toContain("查證摘要");
-    expect(summaryRegion?.textContent).toContain(THIRD_PARTY_REDACTION_NOTICE_ZH);
-    const summary = screen.getByText("公開資料摘要。");
+    const { container } = render(<ReportCard report={report(false)} />);
+    const header = container.querySelector("#report-hero");
+    expect(header?.textContent).toContain("公開資料摘要。");
+    expect(header?.textContent).not.toContain("查證摘要");
+    expect(header?.textContent).not.toContain(THIRD_PARTY_REDACTION_NOTICE_ZH);
+    const limits = container
+      .querySelector("#report-limits-heading")
+      ?.closest("details");
+    expect(limits?.textContent).toContain(THIRD_PARTY_REDACTION_NOTICE_ZH);
     const notice = screen.getByText(THIRD_PARTY_REDACTION_NOTICE_ZH);
     expect(notice.getAttribute("role")).toBe("note");
+    const summary = screen.getByText("公開資料摘要。");
     expect(
       summary.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(notice.className).toContain("text-primary-foreground/80");
     expect(screen.getAllByText(THIRD_PARTY_REDACTION_NOTICE_ZH)).toHaveLength(1);
+    const bullets = [...(limits?.querySelectorAll("li") ?? [])];
+    expect(bullets).toHaveLength(8);
+    expect(
+      bullets.some((li) => li.textContent?.includes(APPROVED_NOTICE_ZH)),
+    ).toBe(false);
   });
 
-  it("keeps the notice above cited discussion cards", () => {
+  it("keeps a single notice after cited discussion cards", () => {
     render(<ReportCard report={report(true)} />);
     const notice = screen.getByText(THIRD_PARTY_REDACTION_NOTICE_ZH);
     const cited = document.getElementById("highlights-heading");
     expect(cited).toBeTruthy();
     expect((document.body.textContent ?? "").split(APPROVED_NOTICE_ZH)).toHaveLength(2);
     expect(
-      notice.compareDocumentPosition(cited!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      notice.compareDocumentPosition(cited!) & Node.DOCUMENT_POSITION_PRECEDING,
     ).toBeTruthy();
   });
 });

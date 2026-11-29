@@ -3,7 +3,19 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
+import { buildReportTocEntries } from "@/lib/report-section-toc";
 import { riskReportSchema, type RiskReport } from "@/lib/report-schema";
+import { LEGAL_LOOKUP_DEGRADED_SECTION_ZH } from "@/lib/legal-event-display";
+import {
+  LEGAL_EVENTS_NOT_COMPARED_ZH,
+  REPORT_SCOPE_LIMITS_BULLETS_ZH,
+  REPORT_SCOPE_LIMITS_HEADING_ZH,
+  SELF_VERIFY_HEADING_ZH,
+  SIGNING_PREP_HEADING_ZH,
+  THIRD_PARTY_REDACTION_NOTICE_ZH,
+  legalEventsNoneFoundZh,
+} from "@/lib/report-trust-copy-zh";
+import { formatReportGeneratedAtHkt } from "@/lib/format-report-generated-at";
 import { ReportCard } from "./ReportCard";
 
 afterEach(() => cleanup());
@@ -24,16 +36,15 @@ function loadFixtureReport(fp: string): RiskReport {
   return raw.report;
 }
 
-/** 名富 prod fixture — section id 次序（PRU-1 不得搬 section）。 */
+/** 名富 fixture — 2026-11-29 report IA. */
 const MINGFU_HEADING_ORDER = [
-  "summary-heading",
-  "scope-heading",
   "cr-identity-heading",
+  "mwc-register-heading",
   "legal-events-heading",
-  "checklist-heading",
+  "self-verify-heading",
+  "signing-prep-heading",
   "next-steps-heading",
   "report-limits-heading",
-  "official-verify-heading",
 ];
 
 const FIXTURE_IDS = [
@@ -61,42 +72,40 @@ describe("ReportCard section render order", () => {
     [
       "HEAVY",
       [
-        "summary-heading",
-        "scope-heading",
         "cr-identity-heading",
+        "mwc-register-heading",
         "legal-events-heading",
-        "actionable-heading",
+        "self-verify-heading",
         "highlights-heading",
-        "checklist-heading",
+        "actionable-heading",
+        "signing-prep-heading",
         "next-steps-heading",
         "report-limits-heading",
-        "official-verify-heading",
       ],
     ],
     [
       "DEGRADED",
       [
-        "summary-heading",
-        "scope-heading",
         "cr-identity-heading",
         "cr-lookup-unavailable-heading",
+        "mwc-register-heading",
         "legal-events-heading",
-        "checklist-heading",
+        "self-verify-heading",
+        "signing-prep-heading",
         "next-steps-heading",
         "report-limits-heading",
-        "official-verify-heading",
       ],
     ],
     [
       "MWC_MISS",
       [
-        "summary-heading",
         "off-register-heading",
         "cr-identity-heading",
-        "checklist-heading",
+        "legal-events-heading",
+        "self-verify-heading",
+        "signing-prep-heading",
         "next-steps-heading",
         "report-limits-heading",
-        "official-verify-heading",
       ],
     ],
   ] as const)("%s heading 次序", (fp, order) => {
@@ -131,5 +140,127 @@ describe("ReportCard section render order", () => {
     expect(container.querySelector("h1")?.textContent).toContain(
       "名富工程服務有限公司",
     );
+  });
+
+  it("雅閣類：相關公開連結同公開討論摘要喺簽約防守建議前面", () => {
+    const report = structuredClone(loadFixtureReport("HEAVY"));
+    report.signals.retrievalEvidence = [
+      {
+        url: "https://example.com/public-thread",
+        title: "合成公開討論",
+        snippetExcerpt: "合成摘錄",
+        matchedToken: "合成",
+        matchReason: "entity_token",
+      },
+    ];
+    const { container } = render(<ReportCard report={report} />);
+    const ids = headingIds(container);
+    const evidence = ids.indexOf("retrieval-evidence-heading");
+    const discussion = ids.indexOf("highlights-heading");
+    const advice = ids.indexOf("actionable-heading");
+    expect(evidence).toBeGreaterThan(-1);
+    expect(discussion).toBeGreaterThan(evidence);
+    expect(advice).toBeGreaterThan(discussion);
+    expect(
+      container.querySelector("#actionable-heading")?.closest("details")?.open,
+    ).toBe(true);
+
+    const toc = buildReportTocEntries(report).map((entry) => entry.id);
+    expect(toc.indexOf("highlights-heading")).toBeGreaterThan(
+      toc.indexOf("retrieval-evidence-heading"),
+    );
+    expect(toc.indexOf("actionable-heading")).toBeGreaterThan(
+      toc.indexOf("highlights-heading"),
+    );
+    const labels = buildReportTocEntries(report).map((entry) => entry.label);
+    expect(labels).toContain(SIGNING_PREP_HEADING_ZH);
+    expect(labels).toContain(REPORT_SCOPE_LIMITS_HEADING_ZH);
+    expect(labels.join("\n")).not.toMatch(
+      /官方來源|呢份報告查唔到乜|下一步點做|通用簽約提問/,
+    );
+  });
+
+  it("名富 Hero 只留三粒 chip、摘要原文，範圍收埋而且私隱段唔計入 8 項", () => {
+    const report = loadFixtureReport("04272ad765a4dd910cf151aee5f04c23");
+    const { container } = render(<ReportCard report={report} />);
+    const header = container.querySelector("#report-hero");
+    expect(header?.textContent).toContain(report.summaryZh);
+    expect(header?.textContent).toContain("政府名冊有登記");
+    expect(header?.textContent).toContain("公開討論：未檢出");
+    expect(header?.textContent).toContain("公開判詞");
+    expect(header?.textContent).not.toContain("查證摘要");
+    expect(header?.textContent).not.toContain("一鍵查證");
+    expect(header?.textContent).not.toContain("名冊記錄屆滿日");
+    expect(header?.textContent).not.toContain("獲授權簽署人");
+    expect(header?.textContent).not.toContain("名冊摘錄截至");
+    expect(header?.textContent).not.toContain("公司註冊處有紀錄");
+    expect(header?.textContent).not.toContain(THIRD_PARTY_REDACTION_NOTICE_ZH);
+
+    const limits = container
+      .querySelector("#report-limits-heading")
+      ?.closest("details");
+    expect(limits?.open).toBe(false);
+    expect(limits?.textContent).toContain(
+      `${REPORT_SCOPE_LIMITS_BULLETS_ZH.length} 項`,
+    );
+    expect(REPORT_SCOPE_LIMITS_BULLETS_ZH).toHaveLength(8);
+    expect(limits?.textContent).toContain(THIRD_PARTY_REDACTION_NOTICE_ZH);
+    const bullets = [...(limits?.querySelectorAll("li") ?? [])];
+    expect(bullets).toHaveLength(8);
+    expect(
+      bullets.some((li) =>
+        li.textContent?.includes(THIRD_PARTY_REDACTION_NOTICE_ZH),
+      ),
+    ).toBe(false);
+    expect(container.textContent).not.toContain("想睇吓有冇小額錢債審裁處");
+
+    const prep = container
+      .querySelector("#signing-prep-heading")
+      ?.closest("details");
+    expect(prep?.open).toBe(false);
+  });
+
+  it("判詞四態都渲染自行再查", () => {
+    const dated = loadFixtureReport("780b6902c105337959d12ec5464576d6");
+    const datedView = render(<ReportCard report={dated} />);
+    expect(datedView.container.textContent).toContain(SELF_VERIFY_HEADING_ZH);
+    expect(datedView.container.textContent).toContain(
+      legalEventsNoneFoundZh(
+        formatReportGeneratedAtHkt(dated.official.legalRegistryAsOf ?? ""),
+      ),
+    );
+    datedView.unmount();
+
+    const undated = loadFixtureReport("MWC_MISS");
+    const undatedView = render(<ReportCard report={undated} />);
+    expect(undatedView.container.textContent).toContain(SELF_VERIFY_HEADING_ZH);
+    expect(undatedView.container.textContent).not.toContain(
+      "本站已匯入嘅判詞庫未有對應紀錄",
+    );
+    expect(undatedView.container.textContent).not.toContain(
+      LEGAL_EVENTS_NOT_COMPARED_ZH,
+    );
+    undatedView.unmount();
+
+    const degraded = loadFixtureReport("DEGRADED");
+    const degradedView = render(<ReportCard report={degraded} />);
+    expect(degradedView.container.textContent).toContain(
+      LEGAL_LOOKUP_DEGRADED_SECTION_ZH,
+    );
+    expect(degradedView.container.textContent).toContain(SELF_VERIFY_HEADING_ZH);
+    degradedView.unmount();
+
+    const notCompared = structuredClone(
+      loadFixtureReport("04272ad765a4dd910cf151aee5f04c23"),
+    );
+    notCompared.official = {
+      ...notCompared.official,
+      legalEvents: [],
+      legalLookupStatus: undefined,
+      legalRegistryAsOf: undefined,
+    };
+    const missingView = render(<ReportCard report={notCompared} />);
+    expect(missingView.container.textContent).toContain(LEGAL_EVENTS_NOT_COMPARED_ZH);
+    expect(missingView.container.textContent).toContain(SELF_VERIFY_HEADING_ZH);
   });
 });
