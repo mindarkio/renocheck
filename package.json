@@ -1,6 +1,6 @@
 {
   "name": "renocheck",
-  "version": "0.9.23",
+  "version": "0.9.24",
   "private": true,
   "engines": {
     "node": ">=22.15"

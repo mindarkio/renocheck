@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SITE_DISAMBIGUATION_LINE } from "@/lib/constants";
+import { APP_VERSION, FOOTER_DISCLAIMER, SITE_DISAMBIGUATION_LINE } from "@/lib/constants";
 import { QUOTE_PAGE_NAV_LABEL_ZH } from "@/lib/quote-selfcheck";
 import { SiteFooter } from "./SiteFooter";
 
@@ -36,9 +36,12 @@ describe("SiteFooter quote link", () => {
     expect(screen.getByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH }).getAttribute("aria-current")).toBe(
       "page",
     );
-    const disclaimer = screen.getByRole("link", { name: "免責聲明" });
-    expect(disclaimer.getAttribute("href")).toBe("/legal/disclaimer");
-    expect(disclaimer.getAttribute("aria-current")).toBeNull();
+    const disclaimers = screen.getAllByRole("link", { name: "免責聲明" });
+    expect(disclaimers).toHaveLength(2);
+    for (const disclaimer of disclaimers) {
+      expect(disclaimer.getAttribute("href")).toBe("/legal/disclaimer");
+      expect(disclaimer.getAttribute("aria-current")).toBeNull();
+    }
   });
 
   it("shows the HK/UK disambiguation line as plain text", () => {
@@ -50,5 +53,63 @@ describe("SiteFooter quote link", () => {
       expect(anchor.getAttribute("href") ?? "").not.toMatch(/renocheck\.co\.uk/i);
       expect(anchor.textContent ?? "").not.toContain("renocheck.co.uk");
     }
+  });
+
+  it("sets the legal lines as quiet keep-all text without the translucent box", () => {
+    const { container } = render(<SiteFooter />);
+    for (const text of [FOOTER_DISCLAIMER, SITE_DISAMBIGUATION_LINE]) {
+      const line = screen.getByText(text);
+      expect(line.tagName).toBe("P");
+      expect(line.className).toContain("break-keep");
+      expect(line.className).toContain("text-primary-foreground/80");
+      expect(line.className).not.toContain("text-primary-foreground/70");
+    }
+    expect(container.querySelector("[class*='bg-white/10']")).toBeNull();
+    expect(container.querySelector("[class*='ring-white/10']")).toBeNull();
+    const inner = container.querySelector("footer > div");
+    expect(inner?.className).toContain("py-2.5");
+    expect(inner?.className).toContain("sm:py-3");
+  });
+
+  it("keeps the five guide links on the phone row and the disclaimer line on desktop", () => {
+    const { container } = render(<SiteFooter />);
+    const mobile = screen.getByTestId("footer-nav-mobile");
+    expect(mobile.className).toContain("sm:hidden");
+    const mobileLabels = [...mobile.querySelectorAll("a")].map((anchor) => anchor.textContent);
+    expect(mobileLabels).toEqual([
+      "裝修指南",
+      QUOTE_PAGE_NAV_LABEL_ZH,
+      "點樣運作",
+      "常見問題",
+      "關於",
+      "免責聲明",
+    ]);
+    expect(mobile.querySelector("a")?.className).toContain("min-h-11");
+
+    const desktop = screen.getByTestId("footer-meta-desktop");
+    expect(desktop.className).toContain("hidden");
+    expect(desktop.className).toContain("sm:flex");
+    expect(desktop.className).not.toContain("lg:");
+    expect(desktop.className).toContain("text-primary-foreground/80");
+    expect(desktop.className).not.toContain("/70");
+    const desktopDisclaimer = desktop.querySelector("a");
+    expect(desktopDisclaimer?.textContent).toBe("免責聲明");
+    expect(desktopDisclaimer?.className).toContain("text-primary-foreground/80");
+    expect(desktopDisclaimer?.className).not.toContain("/70");
+    expect(desktop.textContent).toContain("免責聲明");
+    expect(desktop.textContent).toContain(`v${APP_VERSION}`);
+    for (const label of ["裝修指南", QUOTE_PAGE_NAV_LABEL_ZH, "點樣運作", "常見問題", "關於"]) {
+      expect(desktop.textContent).not.toContain(label);
+    }
+
+    const phoneMeta = screen.getByTestId("footer-meta-mobile");
+    expect(phoneMeta.className).toContain("sm:hidden");
+    expect(phoneMeta.className).toContain("text-primary-foreground/80");
+    expect(phoneMeta.className).not.toContain("/70");
+    expect(phoneMeta.textContent).toContain("hello@renocheck.homes");
+    expect(phoneMeta.textContent).toContain(`v${APP_VERSION}`);
+    expect(phoneMeta.textContent).not.toContain("免責聲明");
+
+    expect(container.querySelector("a[href='/quote/upload']")).toBeNull();
   });
 });

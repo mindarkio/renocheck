@@ -10,6 +10,13 @@ import {
 const pageShellClass =
   "flex min-h-0 flex-1 flex-col px-4 pb-12 pt-5 sm:px-6 sm:pb-16 sm:pt-7";
 
+/**
+ * Homepage only. Bottom padding is the visible stats-to-footer gap
+ * (24px below `sm`, 32px from `sm` up), including this pad.
+ */
+const marketingShellClass =
+  "flex min-h-0 flex-1 flex-col px-4 pb-6 pt-5 sm:px-6 sm:pb-8 sm:pt-7";
+
 const pageInnerClass = "mx-auto w-full max-w-[584px]";
 
 export function ContentPage({ children }: { children: ReactNode }) {
@@ -124,6 +131,6 @@ export function ContentPageNav({
   );
 }
 
-/** Same horizontal rhythm as report / content pages (e.g. landing). */
-export const marketingPageShellClass = pageShellClass;
+/** Landing shell. Content pages keep the taller `pageShellClass` bottom pad. */
+export const marketingPageShellClass = marketingShellClass;
 export const marketingPageInnerClass = pageInnerClass;

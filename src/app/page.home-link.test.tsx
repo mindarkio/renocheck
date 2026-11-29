@@ -56,18 +56,28 @@ describe("homepage quote link", () => {
     expect(screen.queryByRole("link", { name: QUOTE_PAGE_TITLE_ZH })).toBeNull();
     expect(screen.queryByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH })).toBeNull();
     expect(screen.getByText("8,123")).toBeTruthy();
-    expect(screen.getByText(/條屋宇署 MWC 小型工程承辦商公開登記/)).toBeTruthy();
-    expect(
-      screen.getByText(`名冊資料截至 ${formatMwcRegistryUpdatedAt(STATS.mwcSourceUpdatedAt)}`),
-    ).toBeTruthy();
+    const stats = screen.getByRole("complementary", { name: "公開資料規模" });
+    expect(stats.textContent).toContain("8,123");
+    expect(stats.textContent).toContain("條屋宇署名冊");
+    expect(stats.textContent).toContain(
+      `截至 ${formatMwcRegistryUpdatedAt(STATS.mwcSourceUpdatedAt)}`,
+    );
+    expect(stats.textContent).not.toContain("條屋宇署 MWC 小型工程承辦商公開登記");
+    expect(stats.textContent).not.toContain("名冊資料截至");
   });
 
-  it("keeps the quote guide link in the footer beside the guides link", () => {
+  it("keeps the quote guide link in the mobile footer row beside the guides link", () => {
     render(<SiteFooter />);
-    const guide = screen.getByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH });
-    expect(guide.getAttribute("href")).toBe("/quote");
-    const labels = screen.getAllByRole("link").map((link) => link.textContent);
+    const mobile = screen.getByTestId("footer-nav-mobile");
+    const guide = [...mobile.querySelectorAll("a")].find(
+      (anchor) => anchor.textContent === QUOTE_PAGE_NAV_LABEL_ZH,
+    );
+    expect(guide?.getAttribute("href")).toBe("/quote");
+    const labels = [...mobile.querySelectorAll("a")].map((link) => link.textContent);
     const guidesAt = labels.indexOf("裝修指南");
     expect(labels[guidesAt + 1]).toBe(QUOTE_PAGE_NAV_LABEL_ZH);
+    expect(screen.getByTestId("footer-meta-desktop").textContent).not.toContain(
+      QUOTE_PAGE_NAV_LABEL_ZH,
+    );
   });
 });

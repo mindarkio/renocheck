@@ -130,8 +130,10 @@ describe("SiteHeader mobile menu focus", () => {
     expect(document.activeElement).toBe(closeButton);
 
     const links = dialogLinks();
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(5);
     expect(links.some((anchor) => anchor.textContent === QUOTE_PAGE_NAV_LABEL_ZH)).toBe(true);
+    expect(links.some((anchor) => anchor.textContent === "免責聲明")).toBe(false);
+    expect(screen.getByTestId("site-header-nav").textContent).not.toContain("免責聲明");
 
     tab();
     expect(document.activeElement).toBe(links[0]);
@@ -275,7 +277,9 @@ describe("SiteHeader upload link", () => {
     openMenu();
     const mobile = dialogLinks().find((anchor) => anchor.getAttribute("href") === "/quote/upload");
     expect(mobile?.textContent).toBe(HEADER_UPLOAD_ZH);
-    expect(dialogLinks()).toHaveLength(7);
+    expect(dialogLinks()).toHaveLength(6);
+    expect(dialogLinks().some((anchor) => anchor.textContent === "免責聲明")).toBe(false);
+    expect(screen.getByTestId("site-header-nav").querySelector("a[href='/legal/disclaimer']")).toBeNull();
     expect(screen.queryByRole("link", { name: ACCOUNT_DELETE_HEADING_ZH })).toBeNull();
   });
 
