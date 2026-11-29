@@ -35,6 +35,12 @@ describe("report typography bounds", () => {
   it("report + shared chrome avoid sub-12px Tailwind literals", () => {
     for (const file of SHELL_AND_REPORT_FILES) {
       const content = readFileSync(path.join(COMPONENT_DIR, file), "utf8");
+      // Footer legal lines are locked at 11px (sm: 12px). Report chrome stays at 12px or above.
+      if (file === "SiteFooter.tsx") {
+        expect(subTwelvePxLiterals(content), file).toEqual(["text-[11px]"]);
+        expect(content, file).not.toMatch(/text-\[(9|10)px\]/);
+        continue;
+      }
       expect(subTwelvePxLiterals(content), file).toEqual([]);
       expect(content, file).not.toMatch(/text-\[(9|10|11)px\]/);
     }

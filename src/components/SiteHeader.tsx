@@ -27,7 +27,6 @@ const HOME_NAV = [
   { href: "/how-it-works", label: "點樣運作" },
   { href: "/faq", label: "常見問題" },
   { href: "/about", label: "關於" },
-  { href: "/legal/disclaimer", label: "免責聲明" },
 ] as const;
 
 type NavItem = { href: string; label: string; desktopClass?: string };

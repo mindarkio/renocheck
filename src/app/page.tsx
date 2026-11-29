@@ -36,9 +36,7 @@ export default async function Home() {
   const jsonLd = buildSiteJsonLd(getSiteUrl());
 
   return (
-    <main
-      className={`relative items-center justify-start ${marketingPageShellClass}`}
-    >
+    <main className={`items-center justify-start ${marketingPageShellClass}`}>
       <JsonLd data={jsonLd} />
       <div className={`flex flex-col items-center ${marketingPageInnerClass}`}>
         <h1 className="sr-only">香港裝修公司風險參考搜尋</h1>
@@ -48,7 +46,7 @@ export default async function Home() {
             alt="Renocheck 裝修點評"
             width={216}
             height={254}
-            className="h-[clamp(7rem,22vw,9.5rem)] w-auto"
+            className="h-[clamp(5.5rem,18vw,7.5rem)] w-auto"
             priority
           />
         </Link>
@@ -73,13 +71,13 @@ export default async function Home() {
           </p>
         ) : null}
       </div>
-      {landingStats ? (
-        <div
-          // Width comes from left/right. `w-full` plus `inset-x-4` overflows the viewport by 1rem.
-          className="absolute inset-x-4 bottom-2 mx-auto min-w-0 max-w-[584px] sm:bottom-3"
-        >
-          <LandingStats stats={landingStats} />
-        </div>
+      {landingStats && landingStats.mwcContractorCount > 0 ? (
+        <>
+          <div aria-hidden="true" className="min-h-8 w-full flex-1" />
+          <div className={`min-w-0 shrink-0 ${marketingPageInnerClass}`}>
+            <LandingStats stats={landingStats} />
+          </div>
+        </>
       ) : null}
     </main>
   );
