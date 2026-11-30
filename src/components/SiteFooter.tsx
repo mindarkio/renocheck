@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { APP_VERSION, FOOTER_DISCLAIMER, SITE_DISAMBIGUATION_LINE } from "@/lib/constants";
+import {
+  ABOUT_NAV_LABEL_ZH,
+  APP_VERSION,
+  FOOTER_DISCLAIMER,
+  SITE_DISAMBIGUATION_LINE,
+} from "@/lib/constants";
 import { focusOnPrimaryClass, focusRingOnPrimaryClass } from "@/lib/focus-ring";
-import { QUOTE_PAGE_NAV_LABEL_ZH } from "@/lib/quote-selfcheck";
 import { SITE_CONTACT_EMAIL } from "@/lib/site-metadata";
 
 const FOOTER_PRIMARY_LINKS = [
   { href: "/guides", label: "裝修指南" },
-  { href: "/quote", label: QUOTE_PAGE_NAV_LABEL_ZH },
   { href: "/how-it-works", label: "點樣運作" },
   { href: "/faq", label: "常見問題" },
-  { href: "/about", label: "關於" },
+  { href: "/about", label: ABOUT_NAV_LABEL_ZH },
 ] as const;
 
 function isCurrentNav(pathname: string, href: string): boolean {
@@ -25,10 +28,10 @@ const FOOTER_LEGAL_LINK = {
 } as const;
 
 const legalLineClass =
-  "break-keep text-center text-[11px] leading-snug text-primary-foreground/80 sm:text-xs";
+  "break-keep text-left text-[10px] leading-snug text-primary-foreground/80 sm:text-[11px]";
 
-/** Phone row only. Desktop already shows these five in the header. */
-const footerLinkClass = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-0 text-center text-xs text-primary-foreground/92 transition-colors hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
+/** Phone row only. Desktop already shows these links in the header. */
+const footerLinkClass = `inline-flex min-h-11 items-center justify-start whitespace-nowrap rounded-md px-0 text-left text-xs text-primary-foreground/92 transition-colors hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
 
 const footerMetaLinkClass = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-1 text-center text-xs text-primary-foreground/80 hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
 
@@ -68,11 +71,11 @@ export function SiteFooter() {
         <p className={`mt-1 sm:mt-1.5 ${legalLineClass}`}>{SITE_DISAMBIGUATION_LINE}</p>
 
         <nav
-          className="mt-1 sm:hidden"
+          className="mt-4 sm:hidden"
           aria-label="頁尾連結"
           data-testid="footer-nav-mobile"
         >
-          <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0">
+          <ul className="flex w-fit flex-nowrap items-center justify-start gap-x-2">
             {mobileLinks.map(({ href, label }) => (
               <li key={href}>
                 <Link
@@ -88,7 +91,7 @@ export function SiteFooter() {
         </nav>
 
         <p
-          className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-primary-foreground/80 sm:hidden"
+          className="mt-1 flex flex-wrap items-center justify-start gap-x-2 text-xs text-primary-foreground/80 sm:hidden"
           data-testid="footer-meta-mobile"
         >
           <FooterEmail />
@@ -97,7 +100,7 @@ export function SiteFooter() {
         </p>
 
         <p
-          className="mt-1.5 hidden flex-wrap items-center justify-center gap-x-2 text-xs text-primary-foreground/80 sm:flex"
+          className="mt-4 hidden flex-wrap items-center justify-start gap-x-2 text-xs text-primary-foreground/80 sm:flex"
           data-testid="footer-meta-desktop"
         >
           <Link

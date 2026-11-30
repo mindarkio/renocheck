@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Upload } from "lucide-react";
 import { connection } from "next/server";
 import { LandingStats } from "@/components/LandingStats";
 import {
@@ -64,8 +65,14 @@ export default async function Home() {
           <p className="mt-4 text-center text-sm">
             <Link
               href="/quote/upload"
-              className={`${contentLinkClass} inline-flex min-h-11 items-center px-2`}
+              className={`${contentLinkClass} inline-flex min-h-11 items-center gap-2 px-2`}
             >
+              <Upload
+                className="size-4 shrink-0"
+                strokeWidth={2}
+                color="currentColor"
+                aria-hidden
+              />
               {HOME_QUOTE_UPLOAD_LINK_ZH}
             </Link>
           </p>
