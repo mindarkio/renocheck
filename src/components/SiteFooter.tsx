@@ -25,7 +25,7 @@ const FOOTER_LEGAL_LINK = {
 } as const;
 
 const legalLineClass =
-  "break-keep text-center text-[11px] leading-snug text-primary-foreground/80 sm:text-xs";
+  "break-keep text-center text-[10px] leading-snug text-primary-foreground/80 sm:text-[11px]";
 
 /** Phone row only. Desktop already shows these five in the header. */
 const footerLinkClass = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-0 text-center text-xs text-primary-foreground/92 transition-colors hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
@@ -72,7 +72,7 @@ export function SiteFooter() {
           aria-label="頁尾連結"
           data-testid="footer-nav-mobile"
         >
-          <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0">
+          <ul className="grid grid-cols-3 justify-items-center">
             {mobileLinks.map(({ href, label }) => (
               <li key={href}>
                 <Link

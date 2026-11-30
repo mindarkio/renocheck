@@ -61,8 +61,14 @@ describe("SiteFooter quote link", () => {
       const line = screen.getByText(text);
       expect(line.tagName).toBe("P");
       expect(line.className).toContain("break-keep");
+      expect(line.className).toContain("text-center");
+      expect(line.className).toContain("leading-snug");
+      expect(line.className).toContain("text-[10px]");
+      expect(line.className).toContain("sm:text-[11px]");
+      expect(line.className).not.toContain("sm:text-xs");
       expect(line.className).toContain("text-primary-foreground/80");
       expect(line.className).not.toContain("text-primary-foreground/70");
+      expect(line.className).not.toContain("/70");
     }
     expect(container.querySelector("[class*='bg-white/10']")).toBeNull();
     expect(container.querySelector("[class*='ring-white/10']")).toBeNull();
@@ -75,6 +81,12 @@ describe("SiteFooter quote link", () => {
     const { container } = render(<SiteFooter />);
     const mobile = screen.getByTestId("footer-nav-mobile");
     expect(mobile.className).toContain("sm:hidden");
+    expect(mobile.getAttribute("aria-label")).toBe("頁尾連結");
+    const mobileList = mobile.querySelector("ul");
+    expect(mobileList?.className).toContain("grid");
+    expect(mobileList?.className).toContain("grid-cols-3");
+    expect(mobileList?.className).toContain("justify-items-center");
+    expect(mobileList?.className).not.toContain("flex-wrap");
     const mobileLabels = [...mobile.querySelectorAll("a")].map((anchor) => anchor.textContent);
     expect(mobileLabels).toEqual([
       "裝修指南",

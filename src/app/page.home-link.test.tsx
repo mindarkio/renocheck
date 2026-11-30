@@ -53,6 +53,14 @@ describe("homepage quote link", () => {
     const link = screen.getByRole("link", { name: HOME_QUOTE_UPLOAD_LINK_ZH });
     expect(link.getAttribute("href")).toBe("/quote/upload");
     expect(link.className).toContain("min-h-11");
+    expect(link.className).toContain("gap-2");
+    expect(link.className).not.toContain("gap-1.5");
+    const icon = link.querySelector("svg");
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    expect(icon?.getAttribute("title")).toBeNull();
+    expect(icon?.classList.contains("size-4")).toBe(true);
+    expect(icon?.classList.contains("shrink-0")).toBe(true);
     expect(screen.queryByRole("link", { name: QUOTE_PAGE_TITLE_ZH })).toBeNull();
     expect(screen.queryByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH })).toBeNull();
     expect(screen.getByText("8,123")).toBeTruthy();
