@@ -24,6 +24,9 @@ export const FOOTER_DISCLAIMER =
 export const SITE_DISAMBIGUATION_LINE =
   "Renocheck 裝修點評係香港獨立網站，同英國 renocheck.co.uk 無關。";
 
+/** Shared header, hamburger, and footer label. The route stays `/about`. */
+export const ABOUT_NAV_LABEL_ZH = "關於我們";
+
 export const DISCLAIMER_VERSION = "1.2.7";
 
 /** Bump when RiskReport shape changes; stale cache entries are ignored. */

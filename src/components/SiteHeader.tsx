@@ -16,17 +16,14 @@ import {
   focusRingOnPrimaryClass,
 } from "@/lib/focus-ring";
 import { ACCOUNT_DELETE_HEADING_ZH, HEADER_UPLOAD_ZH } from "@/lib/quote-analysis/copy";
-import {
-  QUOTE_PAGE_NAV_LABEL_ZH,
-  QUOTE_SELF_CHECK_STORAGE_KEY,
-} from "@/lib/quote-selfcheck";
+import { ABOUT_NAV_LABEL_ZH } from "@/lib/constants";
+import { QUOTE_SELF_CHECK_STORAGE_KEY } from "@/lib/quote-selfcheck";
 
 const HOME_NAV = [
   { href: "/guides", label: "裝修指南" },
-  { href: "/quote", label: QUOTE_PAGE_NAV_LABEL_ZH },
   { href: "/how-it-works", label: "點樣運作" },
   { href: "/faq", label: "常見問題" },
-  { href: "/about", label: "關於" },
+  { href: "/about", label: ABOUT_NAV_LABEL_ZH },
 ] as const;
 
 type NavItem = { href: string; label: string; desktopClass?: string };
@@ -34,8 +31,8 @@ type NavItem = { href: string; label: string; desktopClass?: string };
 function buildNav(upload: boolean, signedIn: boolean): NavItem[] {
   const items: NavItem[] = HOME_NAV.map((item) => ({ href: item.href, label: item.label }));
   if (upload) {
-    const quoteAt = items.findIndex((item) => item.href === "/quote");
-    items.splice(quoteAt + 1, 0, {
+    const guidesAt = items.findIndex((item) => item.href === "/guides");
+    items.splice(guidesAt + 1, 0, {
       href: "/quote/upload",
       label: HEADER_UPLOAD_ZH,
       // Hidden below lg so the existing row does not overflow. The phone sheet still lists it.

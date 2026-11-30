@@ -74,16 +74,13 @@ describe("homepage quote link", () => {
     expect(stats.textContent).not.toContain("名冊資料截至");
   });
 
-  it("keeps the quote guide link in the mobile footer row beside the guides link", () => {
+  it("keeps the mobile footer on one row without the quote checklist", () => {
     render(<SiteFooter />);
     const mobile = screen.getByTestId("footer-nav-mobile");
-    const guide = [...mobile.querySelectorAll("a")].find(
-      (anchor) => anchor.textContent === QUOTE_PAGE_NAV_LABEL_ZH,
-    );
-    expect(guide?.getAttribute("href")).toBe("/quote");
     const labels = [...mobile.querySelectorAll("a")].map((link) => link.textContent);
-    const guidesAt = labels.indexOf("裝修指南");
-    expect(labels[guidesAt + 1]).toBe(QUOTE_PAGE_NAV_LABEL_ZH);
+    expect(labels).toEqual(["裝修指南", "點樣運作", "常見問題", "關於我們", "免責聲明"]);
+    expect(labels).not.toContain(QUOTE_PAGE_NAV_LABEL_ZH);
+    expect(mobile.querySelector("a[href='/quote']")).toBeNull();
     expect(screen.getByTestId("footer-meta-desktop").textContent).not.toContain(
       QUOTE_PAGE_NAV_LABEL_ZH,
     );

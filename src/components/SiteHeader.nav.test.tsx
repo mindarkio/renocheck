@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ACCOUNT_DELETE_HEADING_ZH, HEADER_UPLOAD_ZH } from "@/lib/quote-analysis/copy";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ABOUT_NAV_LABEL_ZH } from "@/lib/constants";
 import { QUOTE_PAGE_NAV_LABEL_ZH } from "@/lib/quote-selfcheck";
 import { SiteHeader } from "./SiteHeader";
 
@@ -41,8 +42,11 @@ beforeEach(() => {
   );
 });
 
-function quoteLinks() {
-  return screen.getAllByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH });
+function headerLinks(): HTMLAnchorElement[] {
+  const nav = screen.getByTestId("site-header-nav");
+  return [...nav.querySelectorAll("a")].filter(
+    (anchor) => anchor.getAttribute("data-testid") !== "site-header-logo",
+  );
 }
 
 function openMenu() {
@@ -75,12 +79,19 @@ describe("SiteHeader quote link", () => {
     expect(sessionStorage.getItem("renocheck:quote-seal-pending")).toBeNull();
   });
 
-  it("uses the quote page title and keeps the mobile menu button", () => {
+  it("uses the about label and keeps the mobile menu button", () => {
     mockPath = "/faq";
     render(<SiteHeader />);
-    const link = quoteLinks()[0];
-    expect(link.getAttribute("href")).toBe("/quote");
-    expect(link.textContent).toBe(QUOTE_PAGE_NAV_LABEL_ZH);
+    expect(headerLinks().map((anchor) => anchor.textContent)).toEqual([
+      "裝修指南",
+      "點樣運作",
+      "常見問題",
+      ABOUT_NAV_LABEL_ZH,
+    ]);
+    expect(screen.queryByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH })).toBeNull();
+    const link = screen.getByRole("link", { name: ABOUT_NAV_LABEL_ZH });
+    expect(link.getAttribute("href")).toBe("/about");
+    expect(link.textContent).toBe(ABOUT_NAV_LABEL_ZH);
     expect(link.className).toContain("min-h-11");
     for (const token of STRONG_HEADER_RING) expect(link.className).toContain(token);
     expect(link.className).not.toContain("ring-primary/30");
@@ -95,19 +106,21 @@ describe("SiteHeader quote link", () => {
     expect(screen.getByRole("button", { name: "開啟選單" })).toBeTruthy();
   });
 
-  it("marks /quote current in the desktop row and the mobile menu", () => {
-    mockPath = "/quote";
+  it("marks /about current in the desktop row and the mobile menu", () => {
+    mockPath = "/about";
     render(<SiteHeader />);
-    const desktop = quoteLinks()[0];
+    const desktop = screen.getByRole("link", { name: ABOUT_NAV_LABEL_ZH });
     expect(desktop.getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH })).toBeNull();
 
     openMenu();
     const dialog = screen.getByRole("dialog", { name: "網站選單" });
     const mobile = [...dialog.querySelectorAll("a")].find(
-      (anchor) => anchor.getAttribute("href") === "/quote",
+      (anchor) => anchor.getAttribute("href") === "/about",
     );
-    expect(mobile?.textContent).toBe(QUOTE_PAGE_NAV_LABEL_ZH);
+    expect(mobile?.textContent).toBe(ABOUT_NAV_LABEL_ZH);
     expect(mobile?.getAttribute("aria-current")).toBe("page");
+    expect(dialog.querySelector("a[href='/quote']")).toBeNull();
     expect(mobile?.className).toContain("min-h-12");
     expect(mobile?.className).toContain("focus-visible:ring-white");
     expect(mobile?.className).toContain("focus-visible:ring-offset-2");
@@ -130,8 +143,13 @@ describe("SiteHeader mobile menu focus", () => {
     expect(document.activeElement).toBe(closeButton);
 
     const links = dialogLinks();
-    expect(links).toHaveLength(5);
-    expect(links.some((anchor) => anchor.textContent === QUOTE_PAGE_NAV_LABEL_ZH)).toBe(true);
+    expect(links.map((anchor) => anchor.textContent)).toEqual([
+      "裝修指南",
+      "點樣運作",
+      "常見問題",
+      ABOUT_NAV_LABEL_ZH,
+    ]);
+    expect(links.some((anchor) => anchor.textContent === QUOTE_PAGE_NAV_LABEL_ZH)).toBe(false);
     expect(links.some((anchor) => anchor.textContent === "免責聲明")).toBe(false);
     expect(screen.getByTestId("site-header-nav").textContent).not.toContain("免責聲明");
 
@@ -164,12 +182,12 @@ describe("SiteHeader mobile menu focus", () => {
   it("returns focus when a menu link or the close button dismisses the sheet", () => {
     render(<SiteHeader />);
     openMenu();
-    const quote = dialogLinks().find((anchor) => anchor.getAttribute("href") === "/quote");
-    expect(quote?.textContent).toBe(QUOTE_PAGE_NAV_LABEL_ZH);
-    quote?.focus();
+    const about = dialogLinks().find((anchor) => anchor.getAttribute("href") === "/about");
+    expect(about?.textContent).toBe(ABOUT_NAV_LABEL_ZH);
+    about?.focus();
     // jsdom logs "navigation to another Document" if the anchor's default action runs.
-    quote?.addEventListener("click", (event) => event.preventDefault());
-    fireEvent.click(quote!);
+    about?.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(about!);
     expect(screen.queryByRole("dialog", { name: "網站選單" })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "開啟選單" }));
 
@@ -277,7 +295,20 @@ describe("SiteHeader upload link", () => {
     openMenu();
     const mobile = dialogLinks().find((anchor) => anchor.getAttribute("href") === "/quote/upload");
     expect(mobile?.textContent).toBe(HEADER_UPLOAD_ZH);
-    expect(dialogLinks()).toHaveLength(6);
+    expect(dialogLinks().map((anchor) => anchor.textContent)).toEqual([
+      "裝修指南",
+      HEADER_UPLOAD_ZH,
+      "點樣運作",
+      "常見問題",
+      ABOUT_NAV_LABEL_ZH,
+    ]);
+    expect(headerLinks().map((anchor) => anchor.textContent)).toEqual([
+      "裝修指南",
+      HEADER_UPLOAD_ZH,
+      "點樣運作",
+      "常見問題",
+      ABOUT_NAV_LABEL_ZH,
+    ]);
     expect(dialogLinks().some((anchor) => anchor.textContent === "免責聲明")).toBe(false);
     expect(screen.getByTestId("site-header-nav").querySelector("a[href='/legal/disclaimer']")).toBeNull();
     expect(screen.queryByRole("link", { name: ACCOUNT_DELETE_HEADING_ZH })).toBeNull();

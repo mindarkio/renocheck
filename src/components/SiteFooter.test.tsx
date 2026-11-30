@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { APP_VERSION, FOOTER_DISCLAIMER, SITE_DISAMBIGUATION_LINE } from "@/lib/constants";
+import {
+  ABOUT_NAV_LABEL_ZH,
+  APP_VERSION,
+  FOOTER_DISCLAIMER,
+  SITE_DISAMBIGUATION_LINE,
+} from "@/lib/constants";
 import { QUOTE_PAGE_NAV_LABEL_ZH } from "@/lib/quote-selfcheck";
 import { SiteFooter } from "./SiteFooter";
 
@@ -16,26 +21,29 @@ afterEach(() => {
 });
 
 describe("SiteFooter quote link", () => {
-  it("uses the quote page title with a 44px target", () => {
+  it("uses the about label with a 44px target and no quote checklist", () => {
     mockPath = "/faq";
     render(<SiteFooter />);
-    const link = screen.getByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH });
-    expect(link.getAttribute("href")).toBe("/quote");
-    expect(link.textContent).toBe(QUOTE_PAGE_NAV_LABEL_ZH);
+    const link = screen.getByRole("link", { name: ABOUT_NAV_LABEL_ZH });
+    expect(link.getAttribute("href")).toBe("/about");
+    expect(link.textContent).toBe(ABOUT_NAV_LABEL_ZH);
     expect(link.className).toContain("min-h-11");
     expect(link.className).toContain("focus-visible:ring-2");
     expect(link.className).toContain("focus-visible:ring-white");
     expect(link.className).not.toContain("ring-white/40");
     expect(document.querySelector("footer")?.className).toContain("focus-on-primary");
     expect(link.getAttribute("aria-current")).toBeNull();
+    expect(screen.queryByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH })).toBeNull();
+    expect(document.querySelector("a[href='/quote']")).toBeNull();
   });
 
-  it("sets aria-current on /quote and leaves the disclaimer link in place", () => {
-    mockPath = "/quote";
+  it("sets aria-current on /about and leaves the disclaimer link in place", () => {
+    mockPath = "/about";
     render(<SiteFooter />);
-    expect(screen.getByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH }).getAttribute("aria-current")).toBe(
+    expect(screen.getByRole("link", { name: ABOUT_NAV_LABEL_ZH }).getAttribute("aria-current")).toBe(
       "page",
     );
+    expect(screen.queryByRole("link", { name: QUOTE_PAGE_NAV_LABEL_ZH })).toBeNull();
     const disclaimers = screen.getAllByRole("link", { name: "免責聲明" });
     expect(disclaimers).toHaveLength(2);
     for (const disclaimer of disclaimers) {
@@ -92,37 +100,42 @@ describe("SiteFooter quote link", () => {
     expect(mobile.className).toContain("sm:hidden");
     expect(mobile.getAttribute("aria-label")).toBe("頁尾連結");
     const mobileList = mobile.querySelector("ul");
-    expect(mobileList?.className).toContain("grid");
+    expect(mobileList?.className).toContain("flex");
     expect(mobileList?.className).toContain("w-fit");
-    expect(mobileList?.className).toContain(
+    expect(mobileList?.className).toContain("flex-nowrap");
+    expect(mobileList?.className).toContain("items-center");
+    expect(mobileList?.className).toContain("justify-start");
+    expect(mobileList?.className).toContain("gap-x-2");
+    expect(mobileList?.className).not.toContain("flex-wrap");
+    expect(mobileList?.className).not.toContain("grid-cols-3");
+    expect(mobileList?.className).not.toContain(
       "grid-cols-[max-content_max-content_max-content]",
     );
-    expect(mobileList?.className).not.toContain("grid-cols-3");
-    expect(mobileList?.className).toContain("justify-items-start");
-    expect(mobileList?.className).toContain("gap-x-2");
-    expect(mobileList?.className).toContain("gap-y-0");
     expect(mobileList?.className).not.toContain("gap-x-3");
+    expect(mobileList?.className).not.toContain("gap-y-0");
+    expect(mobileList?.className).not.toContain("gap-y-2");
     expect(mobileList?.className).not.toContain("justify-items-center");
-    expect(mobileList?.className).not.toContain("flex-wrap");
-    const mobileLabels = [...mobile.querySelectorAll("a")].map((anchor) => anchor.textContent);
-    expect(mobileLabels).toEqual([
+    const mobileLinks = [...mobile.querySelectorAll("a")];
+    expect(mobileLinks.map((anchor) => anchor.textContent)).toEqual([
       "裝修指南",
-      QUOTE_PAGE_NAV_LABEL_ZH,
       "點樣運作",
       "常見問題",
-      "關於",
+      ABOUT_NAV_LABEL_ZH,
       "免責聲明",
     ]);
-    const firstLink = mobile.querySelector("a");
-    expect(firstLink?.className).toContain("min-h-11");
-    expect(firstLink?.className).toContain("text-left");
-    expect(firstLink?.className).toContain("justify-start");
-    expect(firstLink?.className).not.toContain("text-center");
-    expect(firstLink?.className).not.toContain("justify-center");
+    for (const anchor of mobileLinks) {
+      expect(anchor.className).toContain("min-h-11");
+      expect(anchor.className).toContain("text-left");
+      expect(anchor.className).toContain("justify-start");
+      expect(anchor.className).not.toContain("leading-none");
+      expect(anchor.className).not.toContain("text-center");
+      expect(anchor.className).not.toContain("justify-center");
+    }
 
     const desktop = screen.getByTestId("footer-meta-desktop");
     expect(desktop.className).toContain("mt-4");
     expect(desktop.className).toContain("justify-start");
+    expect(desktop.className).toContain("gap-x-2");
     expect(desktop.className).not.toContain("justify-center");
     expect(desktop.className).toContain("hidden");
     expect(desktop.className).toContain("sm:flex");
@@ -135,13 +148,15 @@ describe("SiteFooter quote link", () => {
     expect(desktopDisclaimer?.className).not.toContain("/70");
     expect(desktop.textContent).toContain("免責聲明");
     expect(desktop.textContent).toContain(`v${APP_VERSION}`);
-    for (const label of ["裝修指南", QUOTE_PAGE_NAV_LABEL_ZH, "點樣運作", "常見問題", "關於"]) {
+    for (const label of ["裝修指南", QUOTE_PAGE_NAV_LABEL_ZH, "點樣運作", "常見問題", ABOUT_NAV_LABEL_ZH]) {
       expect(desktop.textContent).not.toContain(label);
     }
+    expect(container.querySelector("a[href='/quote']")).toBeNull();
 
     const phoneMeta = screen.getByTestId("footer-meta-mobile");
     expect(phoneMeta.className).toContain("mt-1");
     expect(phoneMeta.className).toContain("justify-start");
+    expect(phoneMeta.className).toContain("gap-x-2");
     expect(phoneMeta.className).not.toContain("justify-center");
     expect(phoneMeta.className).toContain("sm:hidden");
     expect(phoneMeta.className).toContain("text-primary-foreground/80");
