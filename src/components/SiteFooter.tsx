@@ -25,10 +25,10 @@ const FOOTER_LEGAL_LINK = {
 } as const;
 
 const legalLineClass =
-  "break-keep text-center text-[10px] leading-snug text-primary-foreground/80 sm:text-[11px]";
+  "break-keep text-left text-[10px] leading-snug text-primary-foreground/80 sm:text-[11px]";
 
 /** Phone row only. Desktop already shows these five in the header. */
-const footerLinkClass = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-0 text-center text-xs text-primary-foreground/92 transition-colors hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
+const footerLinkClass = `inline-flex min-h-11 items-center justify-start whitespace-nowrap rounded-md px-0 text-left text-xs text-primary-foreground/92 transition-colors hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
 
 const footerMetaLinkClass = `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-1 text-center text-xs text-primary-foreground/80 hover:text-primary-foreground hover:underline ${focusRingOnPrimaryClass}`;
 
@@ -68,11 +68,11 @@ export function SiteFooter() {
         <p className={`mt-1 sm:mt-1.5 ${legalLineClass}`}>{SITE_DISAMBIGUATION_LINE}</p>
 
         <nav
-          className="mt-1 sm:hidden"
+          className="mt-4 sm:hidden"
           aria-label="頁尾連結"
           data-testid="footer-nav-mobile"
         >
-          <ul className="grid grid-cols-3 justify-items-center">
+          <ul className="grid grid-cols-3 w-fit justify-items-start gap-x-3 gap-y-0">
             {mobileLinks.map(({ href, label }) => (
               <li key={href}>
                 <Link
@@ -88,7 +88,7 @@ export function SiteFooter() {
         </nav>
 
         <p
-          className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-primary-foreground/80 sm:hidden"
+          className="mt-1 flex flex-wrap items-center justify-start gap-x-2 text-xs text-primary-foreground/80 sm:hidden"
           data-testid="footer-meta-mobile"
         >
           <FooterEmail />
@@ -97,7 +97,7 @@ export function SiteFooter() {
         </p>
 
         <p
-          className="mt-1.5 hidden flex-wrap items-center justify-center gap-x-2 text-xs text-primary-foreground/80 sm:flex"
+          className="mt-4 hidden flex-wrap items-center justify-start gap-x-2 text-xs text-primary-foreground/80 sm:flex"
           data-testid="footer-meta-desktop"
         >
           <Link

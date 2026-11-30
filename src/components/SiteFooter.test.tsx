@@ -61,7 +61,8 @@ describe("SiteFooter quote link", () => {
       const line = screen.getByText(text);
       expect(line.tagName).toBe("P");
       expect(line.className).toContain("break-keep");
-      expect(line.className).toContain("text-center");
+      expect(line.className).toContain("text-left");
+      expect(line.className).not.toContain("text-center");
       expect(line.className).toContain("leading-snug");
       expect(line.className).toContain("text-[10px]");
       expect(line.className).toContain("sm:text-[11px]");
@@ -72,7 +73,14 @@ describe("SiteFooter quote link", () => {
     }
     expect(container.querySelector("[class*='bg-white/10']")).toBeNull();
     expect(container.querySelector("[class*='ring-white/10']")).toBeNull();
+    const disambiguation = screen.getByText(SITE_DISAMBIGUATION_LINE);
+    expect(disambiguation.className).toContain("mt-1");
+    expect(disambiguation.className).toContain("sm:mt-1.5");
+    expect(disambiguation.className).not.toContain("mt-4");
     const inner = container.querySelector("footer > div");
+    expect(inner?.className).toContain("max-w-[584px]");
+    expect(inner?.className).toContain("px-4");
+    expect(inner?.className).toContain("sm:px-6");
     expect(inner?.className).toContain("py-2.5");
     expect(inner?.className).toContain("sm:py-3");
   });
@@ -80,12 +88,17 @@ describe("SiteFooter quote link", () => {
   it("keeps the five guide links on the phone row and the disclaimer line on desktop", () => {
     const { container } = render(<SiteFooter />);
     const mobile = screen.getByTestId("footer-nav-mobile");
+    expect(mobile.className).toContain("mt-4");
     expect(mobile.className).toContain("sm:hidden");
     expect(mobile.getAttribute("aria-label")).toBe("頁尾連結");
     const mobileList = mobile.querySelector("ul");
     expect(mobileList?.className).toContain("grid");
     expect(mobileList?.className).toContain("grid-cols-3");
-    expect(mobileList?.className).toContain("justify-items-center");
+    expect(mobileList?.className).toContain("w-fit");
+    expect(mobileList?.className).toContain("justify-items-start");
+    expect(mobileList?.className).toContain("gap-x-3");
+    expect(mobileList?.className).toContain("gap-y-0");
+    expect(mobileList?.className).not.toContain("justify-items-center");
     expect(mobileList?.className).not.toContain("flex-wrap");
     const mobileLabels = [...mobile.querySelectorAll("a")].map((anchor) => anchor.textContent);
     expect(mobileLabels).toEqual([
@@ -96,9 +109,17 @@ describe("SiteFooter quote link", () => {
       "關於",
       "免責聲明",
     ]);
-    expect(mobile.querySelector("a")?.className).toContain("min-h-11");
+    const firstLink = mobile.querySelector("a");
+    expect(firstLink?.className).toContain("min-h-11");
+    expect(firstLink?.className).toContain("text-left");
+    expect(firstLink?.className).toContain("justify-start");
+    expect(firstLink?.className).not.toContain("text-center");
+    expect(firstLink?.className).not.toContain("justify-center");
 
     const desktop = screen.getByTestId("footer-meta-desktop");
+    expect(desktop.className).toContain("mt-4");
+    expect(desktop.className).toContain("justify-start");
+    expect(desktop.className).not.toContain("justify-center");
     expect(desktop.className).toContain("hidden");
     expect(desktop.className).toContain("sm:flex");
     expect(desktop.className).not.toContain("lg:");
@@ -115,6 +136,9 @@ describe("SiteFooter quote link", () => {
     }
 
     const phoneMeta = screen.getByTestId("footer-meta-mobile");
+    expect(phoneMeta.className).toContain("mt-1");
+    expect(phoneMeta.className).toContain("justify-start");
+    expect(phoneMeta.className).not.toContain("justify-center");
     expect(phoneMeta.className).toContain("sm:hidden");
     expect(phoneMeta.className).toContain("text-primary-foreground/80");
     expect(phoneMeta.className).not.toContain("/70");
