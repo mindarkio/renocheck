@@ -72,7 +72,7 @@ export function SiteFooter() {
           aria-label="頁尾連結"
           data-testid="footer-nav-mobile"
         >
-          <ul className="grid grid-cols-3 w-fit justify-items-start gap-x-3 gap-y-0">
+          <ul className="grid w-fit grid-cols-[max-content_max-content_max-content] justify-items-start gap-x-2 gap-y-0">
             {mobileLinks.map(({ href, label }) => (
               <li key={href}>
                 <Link

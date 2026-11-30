@@ -93,11 +93,15 @@ describe("SiteFooter quote link", () => {
     expect(mobile.getAttribute("aria-label")).toBe("頁尾連結");
     const mobileList = mobile.querySelector("ul");
     expect(mobileList?.className).toContain("grid");
-    expect(mobileList?.className).toContain("grid-cols-3");
     expect(mobileList?.className).toContain("w-fit");
+    expect(mobileList?.className).toContain(
+      "grid-cols-[max-content_max-content_max-content]",
+    );
+    expect(mobileList?.className).not.toContain("grid-cols-3");
     expect(mobileList?.className).toContain("justify-items-start");
-    expect(mobileList?.className).toContain("gap-x-3");
+    expect(mobileList?.className).toContain("gap-x-2");
     expect(mobileList?.className).toContain("gap-y-0");
+    expect(mobileList?.className).not.toContain("gap-x-3");
     expect(mobileList?.className).not.toContain("justify-items-center");
     expect(mobileList?.className).not.toContain("flex-wrap");
     const mobileLabels = [...mobile.querySelectorAll("a")].map((anchor) => anchor.textContent);
