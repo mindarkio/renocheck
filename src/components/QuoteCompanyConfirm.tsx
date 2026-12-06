@@ -9,6 +9,7 @@ import { classifyCompanyNameQuery } from "@/lib/company-query-gate";
 import { readQuoteCompanyName } from "@/lib/quote-analysis/company-name-handoff";
 import {
   QUOTE_COMPANY_CONFIRM_ZH,
+  QUOTE_COMPANY_CONFIRMED_READY_ZH,
   QUOTE_COMPANY_HOLD_ZH,
   QUOTE_COMPANY_LABEL_ZH,
   QUOTE_COMPANY_MISSING_ZH,
@@ -76,6 +77,7 @@ const PENDING_NAME = "\u0000";
 export function QuoteCompanyConfirm({
   analysisId,
   extractedFromServer,
+  confirmedFromServer,
   deferPersist = false,
   onConfirmed,
   onReport,
@@ -83,6 +85,8 @@ export function QuoteCompanyConfirm({
   analysisId: string;
   /** Undefined when this view does not know whether a name was extracted. */
   extractedFromServer?: string | null;
+  /** Undefined when this view does not know whether a name was confirmed. */
+  confirmedFromServer?: string | null;
   /** Skip the authenticated name write. Used before a checklist row exists. */
   deferPersist?: boolean;
   onConfirmed?: (companyName: string) => void;
@@ -93,15 +97,20 @@ export function QuoteCompanyConfirm({
     () => {
       const held = readQuoteCompanyName(analysisId);
       if (held.present) return held.name ?? "";
-      if (extractedFromServer === undefined) return UNKNOWN_NAME;
-      return extractedFromServer ?? "";
+      if (confirmedFromServer?.trim()) return confirmedFromServer.trim();
+      if (extractedFromServer === undefined && confirmedFromServer === undefined) return UNKNOWN_NAME;
+      return extractedFromServer?.trim() ?? "";
     },
     () => PENDING_NAME,
   );
   const [draft, setDraft] = useState<string | null>(null);
   const known = storedName !== PENDING_NAME && storedName !== UNKNOWN_NAME;
   const name = draft ?? (known ? storedName : "");
-  const extracted = known && storedName ? storedName : null;
+  const extractedLabel = extractedFromServer?.trim()
+    ? extractedFromServer.trim()
+    : !confirmedFromServer?.trim() && known && storedName
+      ? storedName
+      : null;
   const [message, setMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<NameNotice | null>(null);
   const [panel, setPanel] = useState<MatchPanel | null>(null);
@@ -258,6 +267,7 @@ export function QuoteCompanyConfirm({
   return (
     <section className="mt-6" aria-label={QUOTE_COMPANY_LABEL_ZH}>
       <form
+        id="quote-company-confirm"
         onSubmit={(event) => {
           event.preventDefault();
           void confirmName(name);
@@ -267,8 +277,12 @@ export function QuoteCompanyConfirm({
         {storedName === UNKNOWN_NAME ? (
           <p className="text-sm leading-relaxed text-foreground">{QUOTE_VERIFY_EXPIRED_ZH}</p>
         ) : null}
-        {extracted ? (
-          <p className="text-sm leading-relaxed text-foreground">{quoteCompanyFoundZh(extracted)}</p>
+        {extractedLabel ? (
+          <p className="text-sm leading-relaxed text-foreground">
+            {quoteCompanyFoundZh(extractedLabel)}
+          </p>
+        ) : confirmedFromServer?.trim() ? (
+          <p className="text-sm leading-relaxed text-foreground">{QUOTE_COMPANY_CONFIRMED_READY_ZH}</p>
         ) : storedName === "" ? (
           <p className="text-sm leading-relaxed text-muted-foreground">{QUOTE_COMPANY_MISSING_ZH}</p>
         ) : null}

@@ -16,31 +16,17 @@ import {
   QUOTE_ANON_LIMIT_ZH,
   QUOTE_BUDGET_ZH,
   QUOTE_FAILED_ZH,
-  QUOTE_PDF_ENCRYPTED_ZH,
-  QUOTE_PDF_MAGIC_ZH,
-  QUOTE_PDF_PAGES_ZH,
-  QUOTE_PDF_SIZE_ZH,
-  QUOTE_PDF_TYPE_ZH,
-  QUOTE_PDF_UNREADABLE_ZH,
   QUOTE_RATE_LIMIT_ZH,
   QUOTE_UNAVAILABLE_API_ZH,
+  quotePdfRejection,
 } from "@/lib/quote-analysis/copy";
-import { inspectPdf, type PdfRejectReason } from "@/lib/quote-analysis/pdf";
+import { inspectPdf } from "@/lib/quote-analysis/pdf";
 import type { QuoteModelResult } from "@/lib/quote-analysis/provider";
 import { normalizeQuoteCompanyName, quoteExtractSchema } from "@/lib/quote-analysis/schema";
 
 const ANALYZE_WINDOW_MS = 60_000;
 const ANALYZE_LIMIT = 5;
 const MAX_DECLARED_BYTES = 4_500_000;
-
-const PDF_MESSAGE: Record<PdfRejectReason, string> = {
-  type: QUOTE_PDF_TYPE_ZH,
-  magic: QUOTE_PDF_MAGIC_ZH,
-  size: QUOTE_PDF_SIZE_ZH,
-  pages: QUOTE_PDF_PAGES_ZH,
-  encrypted: QUOTE_PDF_ENCRYPTED_ZH,
-  unreadable: QUOTE_PDF_UNREADABLE_ZH,
-};
 
 export type AnonymousExtractionBody = {
   error?: string;
@@ -72,14 +58,14 @@ export async function runAnonymousQuoteAnalysis(input: {
     return { status: 400, body: { error: "acknowledgement_required", message: QUOTE_ACK_ERROR_ZH } };
   }
   if (!input.bytes) {
-    return { status: 400, body: { error: "invalid_pdf", message: QUOTE_PDF_TYPE_ZH } };
+    return { status: 400, body: quotePdfRejection("type") };
   }
   if (input.bytes.byteLength > MAX_DECLARED_BYTES) {
-    return { status: 413, body: { error: "invalid_pdf", message: QUOTE_PDF_SIZE_ZH } };
+    return { status: 413, body: quotePdfRejection("size") };
   }
   const pdf = inspectPdf(input.bytes, input.mediaType);
   if (!pdf.ok) {
-    return { status: 400, body: { error: "invalid_pdf", message: PDF_MESSAGE[pdf.reason] } };
+    return { status: 400, body: quotePdfRejection(pdf.reason) };
   }
 
   const slot = await takeAnonymousQuoteSlot(input.ip, env, new Date(now));

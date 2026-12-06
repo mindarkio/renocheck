@@ -17,6 +17,10 @@ describe("quote analysis prompt", () => {
     }
     expect(system).toContain("承辦公司或商號");
     expect(system).toContain("companyName");
+    expect(system).toContain("evidence");
+    expect(system).toContain("不要抄上面清單的例子");
+    expect(system).toContain("不要評價價錢是否合理");
+    expect(system).toContain("quote_identity 的 evidence 不要寫公司名稱未知");
     expect(QUOTE_ANALYSIS_USER_TEXT).toContain("承辦公司或商號名稱");
     expect(combined).not.toContain("唔好輸出姓名、電話");
     expect(combined).not.toContain("唔好抄姓名、電話");

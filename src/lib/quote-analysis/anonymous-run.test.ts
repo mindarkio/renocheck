@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMemoryRateLimitForTests } from "@/lib/memory-rate-limit";
 import { reserveExtractionMicroUsd } from "@/lib/quote-analysis/config";
+import { QUOTE_PDF_TYPE_ZH } from "@/lib/quote-analysis/copy";
 
 vi.mock("@/lib/quote-analysis/anon-budget", () => ({
   takeAnonymousQuoteSlot: vi.fn(async () => "ok"),
@@ -53,6 +54,25 @@ describe("runAnonymousQuoteAnalysis", () => {
     expect(result.body).not.toHaveProperty("id");
     expect(reserveAnonymousQuoteSpend).toHaveBeenCalledWith(reserveExtractionMicroUsd(1), env);
     expect(settleAnonymousQuoteSpend).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a non-PDF before taking an anonymous slot", async () => {
+    vi.mocked(takeAnonymousQuoteSlot).mockClear();
+    const result = await runAnonymousQuoteAnalysis({
+      acknowledged: true,
+      mediaType: "image/jpeg",
+      bytes: PDF,
+      ip: "203.0.113.11",
+      env,
+      now: 1_100,
+      model: async () => {
+        throw new Error("should not run");
+      },
+    });
+    expect(result.status).toBe(400);
+    expect(result.body.error).toBe("pdf_type");
+    expect(result.body.message).toBe(QUOTE_PDF_TYPE_ZH);
+    expect(takeAnonymousQuoteSlot).not.toHaveBeenCalled();
   });
 
   it("returns null when the model finds no company name", async () => {

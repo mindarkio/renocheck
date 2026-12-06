@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { clientIp, sameOrigin } from "@/lib/request-guards";
 import { isQuoteAnalysisAvailable } from "@/lib/quote-analysis/config";
 import { saveQuoteCompanyNames } from "@/lib/quote-analysis/company-names";
-import {
-  QUOTE_PDF_SIZE_ZH,
-  QUOTE_PDF_TYPE_ZH,
-  QUOTE_UNAVAILABLE_API_ZH,
-} from "@/lib/quote-analysis/copy";
+import { QUOTE_UNAVAILABLE_API_ZH, quotePdfRejection } from "@/lib/quote-analysis/copy";
 import { runAnonymousQuoteAnalysis } from "@/lib/quote-analysis/anonymous-run";
 import { completeQuotePdf, extractQuoteCompanyName } from "@/lib/quote-analysis/provider";
 import { runQuoteAnalysis } from "@/lib/quote-analysis/run";
@@ -36,28 +32,19 @@ export async function POST(req: Request) {
   // Vercel also caps request bodies at 4.5 MB before the function runs.
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (!Number.isFinite(declared) || declared > MAX_DECLARED_BYTES) {
-    return NextResponse.json(
-      { error: "invalid_pdf", message: QUOTE_PDF_SIZE_ZH },
-      { status: 413 },
-    );
+    return NextResponse.json(quotePdfRejection("size"), { status: 413 });
   }
 
   const contentType = req.headers.get("content-type") ?? "";
   if (!contentType.toLowerCase().includes("multipart/form-data")) {
-    return NextResponse.json(
-      { error: "invalid_pdf", message: QUOTE_PDF_TYPE_ZH },
-      { status: 415 },
-    );
+    return NextResponse.json(quotePdfRejection("type"), { status: 415 });
   }
 
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
-    return NextResponse.json(
-      { error: "invalid_pdf", message: QUOTE_PDF_TYPE_ZH },
-      { status: 400 },
-    );
+    return NextResponse.json(quotePdfRejection("type"), { status: 400 });
   }
 
   const file = form.get("file");

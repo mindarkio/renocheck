@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUOTE_PDF_MAX_BYTES } from "@/lib/quote-analysis/config";
-import { inspectPdf } from "@/lib/quote-analysis/pdf";
+import { inspectPdf, pdfRejectErrorCode, type PdfRejectReason } from "@/lib/quote-analysis/pdf";
 
 function pdf(body: string): Uint8Array {
   return new TextEncoder().encode(`%PDF-1.4\n${body}\n`);
@@ -59,5 +59,17 @@ describe("PDF validation", () => {
     });
     const six = Array.from({ length: 6 }, () => "/Type /Page").join("\n");
     expect(inspectPdf(pdf(six), "APPLICATION/PDF")).toEqual({ ok: true, pageCount: 6 });
+  });
+
+  it("maps every reject reason to its own error code", () => {
+    const reasons: PdfRejectReason[] = ["type", "magic", "size", "pages", "encrypted", "unreadable"];
+    expect(reasons.map(pdfRejectErrorCode)).toEqual([
+      "pdf_type",
+      "pdf_magic",
+      "pdf_size",
+      "pdf_pages",
+      "pdf_encrypted",
+      "pdf_unreadable",
+    ]);
   });
 });

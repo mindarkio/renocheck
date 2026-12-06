@@ -8,7 +8,14 @@ import {
   spendDecision,
 } from "@/lib/quote-analysis/config";
 import {
+  QUOTE_FINDING_CLEAR_ZH,
+  QUOTE_FINDING_EVIDENCE_LABEL_ZH,
+  QUOTE_FINDING_IDENTITY_KNOWN_ZH,
+  QUOTE_FINDING_VAGUE_ZH,
+} from "@/lib/quote-analysis/copy";
+import {
   activeQuoteCheckIds,
+  groupQuoteAnalysisItems,
   parseQuoteModelObject,
   quoteFindingText,
 } from "@/lib/quote-analysis/schema";
@@ -35,8 +42,8 @@ describe("quote analysis parser", () => {
     expect(parsed.items[0]).toEqual({ id: "demolition", status: "clear" });
     expect(parsed.items.filter((item) => item.status === "missing")).toHaveLength(19);
     const finding = quoteFindingText(parsed.items[0]!);
-    expect(finding.startsWith("有寫清楚。")).toBe(true);
-    expect(finding).toContain("舊地磚");
+    expect(finding).toBe(QUOTE_FINDING_CLEAR_ZH);
+    expect(finding).not.toContain("舊地磚");
     expect(parsed.items.some((item) => item.id === "arithmetic")).toBe(false);
   });
 
@@ -100,6 +107,81 @@ describe("quote analysis parser", () => {
       ids,
     );
     expect(empty.kind === "quotation" && empty.companyName).toBe(null);
+  });
+
+  it("stores a redacted excerpt and does not invent a canned example", () => {
+    const parsed = parseQuoteModelObject(
+      {
+        isQuotation: true,
+        companyName: "合成測試工程有限公司",
+        items: [
+          {
+            id: "electrical",
+            status: "vague",
+            evidence: "只寫全屋電線翻新，請電 91234567 見 https://example.com/quote",
+          },
+          { id: "quote_identity", status: "missing", evidence: "沒有公司名稱" },
+        ],
+      },
+      ids,
+    );
+    expect(parsed.kind).toBe("quotation");
+    if (parsed.kind !== "quotation") return;
+    const electrical = parsed.items.find((item) => item.id === "electrical");
+    expect(electrical?.evidence).toContain("全屋電線翻新");
+    expect(electrical?.evidence).not.toContain("91234567");
+    expect(electrical?.evidence).not.toContain("example.com");
+    expect(electrical?.evidence).toContain("[電話]");
+    expect(electrical?.evidence).toContain("[連結]");
+    const withExcerpt = quoteFindingText(electrical!);
+    expect(withExcerpt).toContain(QUOTE_FINDING_EVIDENCE_LABEL_ZH);
+    expect(withExcerpt).toContain("全屋電線翻新");
+    const bare = quoteFindingText({ id: "electrical", status: "vague" });
+    expect(bare).toBe(QUOTE_FINDING_VAGUE_ZH);
+    expect(bare).not.toContain("全屋電線翻新");
+    const identity = parsed.items.find((item) => item.id === "quote_identity")!;
+    const known = quoteFindingText(identity, { companyNameKnown: true });
+    expect(known.startsWith(QUOTE_FINDING_IDENTITY_KNOWN_ZH)).toBe(true);
+    expect(known).not.toContain("沒有公司名稱");
+    const unknown = quoteFindingText(identity, { companyNameKnown: false });
+    expect(unknown).toContain("沒有公司名稱");
+    const dated = quoteFindingText(
+      { id: "quote_identity", status: "vague", evidence: "沒有報價日期" },
+      { companyNameKnown: true },
+    );
+    expect(dated).toContain("公司名稱已有");
+    expect(dated).toContain("報價單原文：沒有報價日期");
+  });
+
+  it("reads an old checklist row that has no excerpt", () => {
+    const parsed = parseQuoteModelObject(
+      {
+        isQuotation: true,
+        companyName: null,
+        items: [{ id: "demolition", status: "clear" }],
+      },
+      ids,
+    );
+    expect(parsed.kind).toBe("quotation");
+    if (parsed.kind !== "quotation") return;
+    expect(parsed.items[0]).toEqual({ id: "demolition", status: "clear" });
+    expect("evidence" in parsed.items[0]!).toBe(false);
+  });
+
+  it("lists vague items before missing items, then clear and na", () => {
+    const grouped = groupQuoteAnalysisItems([
+      { id: "electrical", status: "clear" },
+      { id: "plumbing", status: "missing" },
+      { id: "demolition", status: "vague" },
+      { id: "waterproofing", status: "na" },
+      { id: "debris_disposal", status: "vague" },
+    ]);
+    expect(grouped.ask.map((item) => item.id)).toEqual([
+      "demolition",
+      "debris_disposal",
+      "plumbing",
+    ]);
+    expect(grouped.settled.map((item) => item.id)).toEqual(["electrical", "waterproofing"]);
   });
 
   it("rejects a shape the model was not asked for", () => {
@@ -216,5 +298,12 @@ describe("quote daily budget decision", () => {
     expect(sql).toContain("grant select on table public.quote_analyses to authenticated");
     expect(sql.toLowerCase()).not.toContain("bytea");
     expect(sql).not.toMatch(/\bemail\s+text\b/i);
+    const cap = readFileSync(
+      "supabase/migrations/20261206153100_quote_analysis_items_evidence_cap.sql",
+      "utf8",
+    );
+    expect(cap).toContain("char_length(items::text) <= 24000");
+    expect(cap).toContain("pg_catalog.char_length(p_items::text) > 24000");
+    expect(cap).toContain("Do not apply to production");
   });
 });
