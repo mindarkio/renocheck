@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMemoryRateLimitForTests } from "@/lib/memory-rate-limit";
+import {
+  QUOTE_PDF_ENCRYPTED_ZH,
+  QUOTE_PDF_MAGIC_ZH,
+  QUOTE_PDF_PAGES_ZH,
+  QUOTE_PDF_SIZE_ZH,
+  QUOTE_PDF_TYPE_ZH,
+  QUOTE_PDF_UNREADABLE_ZH,
+} from "@/lib/quote-analysis/copy";
+import { QUOTE_PDF_MAX_BYTES } from "@/lib/quote-analysis/config";
 import { runQuoteAnalysis } from "@/lib/quote-analysis/run";
 import type { QuoteStore } from "@/lib/quote-analysis/store";
 
@@ -51,8 +60,49 @@ describe("runQuoteAnalysis", () => {
     const h = harness();
     const res = await h.run({ bytes: new TextEncoder().encode("not a pdf") });
     expect(res.status).toBe(400);
+    expect(res.body.error).toBe("pdf_magic");
+    expect(res.body.message).toBe(QUOTE_PDF_MAGIC_ZH);
     expect(h.begin).not.toHaveBeenCalled();
     expect(h.modelFn).not.toHaveBeenCalled();
+  });
+
+  it("returns a separate error code for each PDF rejection", async () => {
+    const page = new TextEncoder().encode("%PDF-1.4\n/Type /Page\n");
+    const oversized = new Uint8Array(QUOTE_PDF_MAX_BYTES + 1);
+    oversized.set(new TextEncoder().encode("%PDF-"));
+    const tooMany = new TextEncoder().encode(
+      `%PDF-1.4\n${Array.from({ length: 7 }, () => "/Type /Page").join("\n")}\n`,
+    );
+    const cases = [
+      { mediaType: "image/jpeg", bytes: page, error: "pdf_type", message: QUOTE_PDF_TYPE_ZH },
+      { mediaType: "application/pdf", bytes: null, error: "pdf_type", message: QUOTE_PDF_TYPE_ZH },
+      {
+        mediaType: "application/pdf",
+        bytes: new TextEncoder().encode("%PDF-1.4\n/Encrypt /Type /Page\n"),
+        error: "pdf_encrypted",
+        message: QUOTE_PDF_ENCRYPTED_ZH,
+      },
+      { mediaType: "application/pdf", bytes: oversized, error: "pdf_size", message: QUOTE_PDF_SIZE_ZH },
+      { mediaType: "application/pdf", bytes: tooMany, error: "pdf_pages", message: QUOTE_PDF_PAGES_ZH },
+      {
+        mediaType: "application/pdf",
+        bytes: new TextEncoder().encode("%PDF-1.4\n/Type /Pages\n"),
+        error: "pdf_unreadable",
+        message: QUOTE_PDF_UNREADABLE_ZH,
+      },
+    ];
+    for (const [index, item] of cases.entries()) {
+      const h = harness();
+      const res = await h.run({
+        mediaType: item.mediaType,
+        bytes: item.bytes,
+        ip: `203.0.113.${index + 1}`,
+        userId: `user-pdf-${index}`,
+      });
+      expect(res.body.error).toBe(item.error);
+      expect(res.body.message).toBe(item.message);
+      expect(h.begin).not.toHaveBeenCalled();
+    }
   });
 
   it("releases the reserve as failed with no actual cost when Azure throws", async () => {

@@ -17,6 +17,22 @@ export type PdfCheck =
   | { ok: true; pageCount: number }
   | { ok: false; reason: PdfRejectReason };
 
+/** API `error` codes. Kept distinct from the legacy funnel code `invalid_pdf`. */
+const PDF_REJECT_ERROR = {
+  type: "pdf_type",
+  magic: "pdf_magic",
+  size: "pdf_size",
+  pages: "pdf_pages",
+  encrypted: "pdf_encrypted",
+  unreadable: "pdf_unreadable",
+} as const;
+
+export type PdfRejectErrorCode = (typeof PDF_REJECT_ERROR)[PdfRejectReason];
+
+export function pdfRejectErrorCode(reason: PdfRejectReason): PdfRejectErrorCode {
+  return PDF_REJECT_ERROR[reason];
+}
+
 export function hasPdfMagic(bytes: Uint8Array): boolean {
   if (bytes.length < PDF_MAGIC.length) return false;
   return PDF_MAGIC.every((byte, index) => bytes[index] === byte);

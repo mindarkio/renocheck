@@ -72,20 +72,35 @@ describe("usage event validation", () => {
     expect(usageDetailFromError("quote_paused")).toBe("budget");
     expect(usageDetailFromError("quote_unavailable")).toBe("unavailable");
     expect(usageDetailFromError("invalid_code")).toBe("invalid_input");
+    expect(usageDetailFromError("invalid_pdf")).toBe("invalid_pdf");
+    expect(
+      usageEventBodySchema.parse({
+        anonId: ANON,
+        eventType: "quote_extract_fail",
+        detail: "pdf_magic",
+      }).detail,
+    ).toBe("pdf_magic");
+    expect(usageDetailFromError("pdf_type")).toBe("pdf_type");
+    expect(usageDetailFromError("pdf_pages")).toBe("pdf_pages");
     expect(usageDetailFromError("not_a_real_code")).toBe("unknown");
     expect(usageDetailFromError(undefined)).toBe("unknown");
   });
 
-  it("lists every event type in the funnel migration", () => {
-    const sql = readFileSync(
+  it("lists every event type in the funnel migration and every detail code in the latest check", () => {
+    const events = readFileSync(
       "supabase/migrations/20261106160000_quote_funnel_usage_events.sql",
       "utf8",
     );
-    for (const eventType of USAGE_EVENT_TYPES) expect(sql).toContain(`'${eventType}'`);
+    for (const eventType of USAGE_EVENT_TYPES) expect(events).toContain(`'${eventType}'`);
+    const details = readFileSync(
+      "supabase/migrations/20261206153000_quote_pdf_reject_usage_details.sql",
+      "utf8",
+    );
     for (const detail of USAGE_DETAIL_CODES) {
       expect(detail).toMatch(/^[a-z][a-z0-9_]{0,31}$/);
-      expect(sql).toContain(`'${detail}'`);
+      expect(details).toContain(`'${detail}'`);
     }
+    expect(details).toContain("Do not apply to production");
   });
 
   it("recognises a missing anon id column and a missing usage table", () => {

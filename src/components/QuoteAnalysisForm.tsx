@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { QuoteAnalysisResults } from "@/components/QuoteAnalysisResults";
 import { QuoteCompanyConfirm } from "@/components/QuoteCompanyConfirm";
 import { QuoteReportSkeleton, QuoteVerifyDialog } from "@/components/QuoteVerifyDialog";
 import { holdQuoteCompanyName } from "@/lib/quote-analysis/company-name-handoff";
@@ -27,7 +28,13 @@ import {
 /** Flag only. The PDF stays in component state. */
 export const QUOTE_FILE_PENDING_KEY = "renocheck:quote-upload-pending";
 
-type ChecklistItem = { id: string; label: string; status: string; finding: string };
+type ChecklistItem = {
+  id: string;
+  label: string;
+  status: string;
+  finding: string;
+  evidence?: string | null;
+};
 
 function readFlag(key: string): boolean {
   try {
@@ -393,14 +400,11 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
             {QUOTE_ANALYSIS_SECTION_ZH}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{QUOTE_RESULT_LEAD_ZH}</p>
-          <ol className="mt-4 space-y-4">
-            {reportItems.map((item) => (
-              <li key={item.id} className="text-sm leading-relaxed">
-                <p className="font-medium text-foreground">{item.label}</p>
-                <p className="mt-1 text-muted-foreground">{item.finding}</p>
-              </li>
-            ))}
-          </ol>
+          <QuoteAnalysisResults
+            items={reportItems}
+            companyNameKnown={Boolean((extracted && extracted.trim()) || nameConfirmed)}
+            headingLevel="h3"
+          />
         </section>
       ) : null}
       <QuoteVerifyDialog

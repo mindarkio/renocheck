@@ -1,3 +1,5 @@
+import { pdfRejectErrorCode, type PdfRejectReason } from "@/lib/quote-analysis/pdf";
+
 /**
  * User-facing quote-analysis copy.
  * Quote-upload strings added in this draft are formal 書面語, approved by the owner on 2026-11-02.
@@ -89,13 +91,12 @@ export const QUOTE_BUDGET_ZH =
   "今日嘅報價分析名額已滿，聽日（香港時間）先可以再試。公司查冊照常用到。";
 export const QUOTE_NOT_QUOTATION_ZH =
   "呢份檔案睇落唔係裝修報價單，今次唔會計入今日次數。";
-export const QUOTE_PDF_TYPE_ZH = "只收 PDF 檔。";
-export const QUOTE_PDF_MAGIC_ZH = "呢個檔案睇落唔係 PDF。";
-export const QUOTE_PDF_SIZE_ZH = "PDF 太大。請用 4 MB 以內嘅檔案。";
-export const QUOTE_PDF_PAGES_ZH = "PDF 頁數太多。請用 6 頁以內嘅檔案。";
-export const QUOTE_PDF_ENCRYPTED_ZH =
-  "呢份 PDF 有密碼，讀唔到。請交一份冇密碼嘅 PDF。";
-export const QUOTE_PDF_UNREADABLE_ZH = "讀唔到呢份 PDF 有幾多頁。請換一份再試。";
+export const QUOTE_PDF_TYPE_ZH = "只接受 PDF 檔案。";
+export const QUOTE_PDF_MAGIC_ZH = "此檔案不是有效的 PDF。";
+export const QUOTE_PDF_SIZE_ZH = "PDF 檔案過大。請上載 4 MB 以內的檔案。";
+export const QUOTE_PDF_PAGES_ZH = "PDF 頁數過多。請上載 6 頁以內的檔案。";
+export const QUOTE_PDF_ENCRYPTED_ZH = "此 PDF 已加密，無法讀取。請上載沒有密碼的 PDF。";
+export const QUOTE_PDF_UNREADABLE_ZH = "未能讀取此 PDF 的頁數。請換一份檔案再試。";
 export const QUOTE_FAILED_ZH = "分析暫時失敗，今次唔會計你次數。請稍後再試。";
 export const QUOTE_RATE_LIMIT_ZH = "太頻繁，請稍後再試。";
 export const QUOTE_AUTH_REQUIRED_ZH = "請先登入，先可以分析報價單。";
@@ -103,17 +104,48 @@ export const QUOTE_UNAVAILABLE_API_ZH = "報價分析暫時未開放。";
 
 export const QUOTE_RESULT_TITLE_ZH = "報價分析結果";
 export const QUOTE_RESULT_LEAD_ZH =
-  "以下清單由 AI 按報價項目整理，只檢視內容是否列明清楚，不評估價格高低。請自行核對原本報價單。";
+  "以下清單由 AI 按這份報價單整理，只檢視內容是否列明清楚，不評估價格高低。需要再問的項目會先列出。如有摘錄，該摘錄來自這份報價單。請自行核對原本檔案。";
+export const QUOTE_RESULT_ASK_HEADING_ZH = "需要問清楚";
+export const QUOTE_RESULT_EMPTY_ASK_ZH = "這份報價單未見需要再問的含糊或缺漏項目。";
+export const QUOTE_RESULT_SETTLED_HEADING_ZH = "已寫清楚或不適用";
+export const QUOTE_REPLY_SECTION_HEADING_ZH = "可複製的提問";
+export const QUOTE_REPLY_RESULT_NOTE_ZH = "發送前可以按自己情況修改。";
+export const QUOTE_COMPANY_REPORT_CTA_ZH = "查閱此公司報告";
+export const QUOTE_COMPANY_REPORT_NOTE_ZH =
+  "使用上方的公司名稱查閱公開資料摘要。如尚未填寫，請先輸入公司名稱。";
+export const QUOTE_COMPANY_CONFIRMED_READY_ZH =
+  "已確認的公司名稱已填入，可直接查閱此公司報告。";
 export const QUOTE_RESULT_MISSING_ZH =
   "搵唔到呢份分析。可能已經刪除，或者唔係你個帳戶嘅。";
 export const QUOTE_RESULT_ROBOTS = { index: false, follow: false } as const;
 
-export const QUOTE_FINDING_CLEAR_ZH = "有寫清楚。";
-export const QUOTE_FINDING_VAGUE_PREFIX_ZH = "寫得含糊：";
-export const QUOTE_FINDING_MISSING_ZH = "冇提及。";
-export const QUOTE_FINDING_NA_ZH = "唔適用。";
-export const QUOTE_FINDING_ARITHMETIC_CLEAR_ZH = "加總對得上。";
-export const QUOTE_FINDING_ARITHMETIC_MISMATCH_ZH = "加總睇落對唔齊。";
+export const QUOTE_FINDING_CLEAR_ZH = "已寫清楚。";
+export const QUOTE_FINDING_VAGUE_ZH = "寫得含糊，請對照原本報價單。";
+export const QUOTE_FINDING_VAGUE_WITH_EVIDENCE_ZH = "寫得含糊。";
+export const QUOTE_FINDING_MISSING_ZH = "沒有提及。";
+export const QUOTE_FINDING_NA_ZH = "不適用。";
+export const QUOTE_FINDING_EVIDENCE_LABEL_ZH = "報價單原文：";
+export const QUOTE_FINDING_IDENTITY_KNOWN_ZH =
+  "公司名稱已有。請對照報價單是否列明商業登記號碼、地址、聯絡方法、報價日期或有效期。";
+export const QUOTE_FINDING_ARITHMETIC_CLEAR_ZH = "加總相符。";
+export const QUOTE_FINDING_ARITHMETIC_MISMATCH_ZH = "加總未能對上。";
+
+const QUOTE_PDF_MESSAGE: Record<PdfRejectReason, string> = {
+  type: QUOTE_PDF_TYPE_ZH,
+  magic: QUOTE_PDF_MAGIC_ZH,
+  size: QUOTE_PDF_SIZE_ZH,
+  pages: QUOTE_PDF_PAGES_ZH,
+  encrypted: QUOTE_PDF_ENCRYPTED_ZH,
+  unreadable: QUOTE_PDF_UNREADABLE_ZH,
+};
+
+export function quotePdfRejectMessage(reason: PdfRejectReason): string {
+  return QUOTE_PDF_MESSAGE[reason];
+}
+
+export function quotePdfRejection(reason: PdfRejectReason): { error: string; message: string } {
+  return { error: pdfRejectErrorCode(reason), message: QUOTE_PDF_MESSAGE[reason] };
+}
 
 export const LOGIN_TITLE_ZH = "登入";
 export const LOGIN_LEAD_ZH = "輸入電郵，我哋會寄一個 6 位數字驗證碼。冇密碼。";
@@ -205,11 +237,22 @@ export function quoteAnalysisUserFacingCopy(): readonly string[] {
     QUOTE_UNAVAILABLE_API_ZH,
     QUOTE_RESULT_TITLE_ZH,
     QUOTE_RESULT_LEAD_ZH,
+    QUOTE_RESULT_ASK_HEADING_ZH,
+    QUOTE_RESULT_EMPTY_ASK_ZH,
+    QUOTE_RESULT_SETTLED_HEADING_ZH,
+    QUOTE_REPLY_SECTION_HEADING_ZH,
+    QUOTE_REPLY_RESULT_NOTE_ZH,
+    QUOTE_COMPANY_REPORT_CTA_ZH,
+    QUOTE_COMPANY_REPORT_NOTE_ZH,
+    QUOTE_COMPANY_CONFIRMED_READY_ZH,
     QUOTE_RESULT_MISSING_ZH,
     QUOTE_FINDING_CLEAR_ZH,
-    QUOTE_FINDING_VAGUE_PREFIX_ZH,
+    QUOTE_FINDING_VAGUE_ZH,
+    QUOTE_FINDING_VAGUE_WITH_EVIDENCE_ZH,
     QUOTE_FINDING_MISSING_ZH,
     QUOTE_FINDING_NA_ZH,
+    QUOTE_FINDING_EVIDENCE_LABEL_ZH,
+    QUOTE_FINDING_IDENTITY_KNOWN_ZH,
     QUOTE_FINDING_ARITHMETIC_CLEAR_ZH,
     QUOTE_FINDING_ARITHMETIC_MISMATCH_ZH,
     LOGIN_TITLE_ZH,

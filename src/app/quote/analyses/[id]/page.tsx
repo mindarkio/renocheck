@@ -7,9 +7,9 @@ import {
   ContentPageLead,
   ContentPageTitle,
 } from "@/components/ContentPage";
+import { QuoteAnalysisResults } from "@/components/QuoteAnalysisResults";
 import { QuoteCompanyConfirm } from "@/components/QuoteCompanyConfirm";
 import { QuoteResultHeading } from "@/components/QuoteResultHeading";
-import { QUOTE_STATUS_OPTIONS } from "@/lib/quote-selfcheck";
 import { isQuoteAnalysisFlagOn } from "@/lib/quote-analysis/config";
 import {
   QUOTE_GUIDE_LINK_ZH,
@@ -20,8 +20,7 @@ import {
   QUOTE_UNAVAILABLE_ZH,
 } from "@/lib/quote-analysis/copy";
 import {
-  quoteFindingText,
-  quoteItemLabel,
+  normalizeQuoteEvidence,
   type StoredQuoteItem,
 } from "@/lib/quote-analysis/schema";
 import { contentLinkClass } from "@/lib/ui-surfaces";
@@ -47,15 +46,26 @@ function readItems(value: unknown): StoredQuoteItem[] | null {
   const items: StoredQuoteItem[] = [];
   for (const row of value) {
     if (!row || typeof row !== "object") return null;
-    const record = row as { id?: unknown; status?: unknown };
+    const record = row as { id?: unknown; status?: unknown; evidence?: unknown };
     if (typeof record.id !== "string" || typeof record.status !== "string") return null;
     if (!STATUSES.has(record.status)) return null;
-    items.push({
+    const item: StoredQuoteItem = {
       id: record.id,
       status: record.status as StoredQuoteItem["status"],
-    });
+    };
+    const evidence = normalizeQuoteEvidence(record.evidence);
+    if (evidence) item.evidence = evidence;
+    items.push(item);
   }
   return items;
+}
+
+function readStoredCompanyName(record: object, key: string): string | null | undefined {
+  if (!Object.prototype.hasOwnProperty.call(record, key)) return undefined;
+  const value = (record as Record<string, unknown>)[key];
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
 }
 
 type PageProps = {
@@ -85,21 +95,21 @@ export default async function QuoteAnalysisResultPage({ params }: PageProps) {
   const supabase = user ? await createSupabaseServerClient() : null;
   let items: StoredQuoteItem[] | null = null;
   let extractedFromServer: string | null | undefined;
+  let confirmedFromServer: string | null | undefined;
   if (supabase) {
     const withName = await supabase
       .from("quote_analyses")
-      .select("items, extracted_company_name")
+      .select("items, extracted_company_name, confirmed_company_name")
       .eq("id", id)
       .maybeSingle();
     if (!withName.error && withName.data) {
       items = readItems(withName.data.items);
-      const record = withName.data as { extracted_company_name?: unknown };
-      extractedFromServer =
-        "extracted_company_name" in record
-          ? typeof record.extracted_company_name === "string"
-            ? record.extracted_company_name
-            : null
-          : undefined;
+      const record = withName.data as {
+        extracted_company_name?: unknown;
+        confirmed_company_name?: unknown;
+      };
+      extractedFromServer = readStoredCompanyName(record, "extracted_company_name");
+      confirmedFromServer = readStoredCompanyName(record, "confirmed_company_name");
     } else {
       const itemsOnly = await supabase
         .from("quote_analyses")
@@ -108,9 +118,10 @@ export default async function QuoteAnalysisResultPage({ params }: PageProps) {
         .maybeSingle();
       items = itemsOnly.data ? readItems(itemsOnly.data.items) : null;
       extractedFromServer = undefined;
+      confirmedFromServer = undefined;
     }
   }
-  const mark = new Map(QUOTE_STATUS_OPTIONS.map((option) => [option.id, option.mark]));
+  const companyNameKnown = Boolean(extractedFromServer || confirmedFromServer);
 
   return (
     <ContentPage>
@@ -118,21 +129,15 @@ export default async function QuoteAnalysisResultPage({ params }: PageProps) {
         {items ? (
           <>
             <QuoteResultHeading>{QUOTE_RESULT_TITLE_ZH}</QuoteResultHeading>
-            <QuoteCompanyConfirm analysisId={id} extractedFromServer={extractedFromServer} />
+            <QuoteCompanyConfirm
+              analysisId={id}
+              extractedFromServer={extractedFromServer}
+              confirmedFromServer={confirmedFromServer}
+            />
             <div className="mt-10">
               <ContentPageLead>{QUOTE_RESULT_LEAD_ZH}</ContentPageLead>
             </div>
-            <ol className="mt-6 space-y-4">
-              {items.map((item) => (
-                <li key={item.id} className="text-sm leading-relaxed">
-                  <p className="font-medium text-foreground">
-                    <span aria-hidden="true">{mark.get(item.status) ?? "—"} </span>
-                    {quoteItemLabel(item.id)}
-                  </p>
-                  <p className="mt-1 text-muted-foreground">{quoteFindingText(item)}</p>
-                </li>
-              ))}
-            </ol>
+            <QuoteAnalysisResults items={items} companyNameKnown={companyNameKnown} />
           </>
         ) : (
           <>

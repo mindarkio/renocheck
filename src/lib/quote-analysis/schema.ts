@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { redactFeedbackComment } from "@/lib/feedback/redact";
 import { COMPANY_NAME_MAX_LENGTH } from "@/lib/report-schema";
 import { QUOTE_CHECK_ITEMS, type QuoteCheckStatus } from "@/lib/quote-selfcheck";
 import { isQuoteArithmeticEnabled } from "@/lib/quote-analysis/config";
@@ -6,14 +7,23 @@ import {
   QUOTE_FINDING_ARITHMETIC_CLEAR_ZH,
   QUOTE_FINDING_ARITHMETIC_MISMATCH_ZH,
   QUOTE_FINDING_CLEAR_ZH,
+  QUOTE_FINDING_EVIDENCE_LABEL_ZH,
+  QUOTE_FINDING_IDENTITY_KNOWN_ZH,
   QUOTE_FINDING_MISSING_ZH,
   QUOTE_FINDING_NA_ZH,
-  QUOTE_FINDING_VAGUE_PREFIX_ZH,
+  QUOTE_FINDING_VAGUE_WITH_EVIDENCE_ZH,
+  QUOTE_FINDING_VAGUE_ZH,
 } from "@/lib/quote-analysis/copy";
 
 export const QUOTE_ANALYSIS_VERSION = "1.0.0";
 
+/** Model may return a longer excerpt. Stored and shown text is capped below. */
+export const QUOTE_EVIDENCE_RAW_MAX = 2000;
+/** 20 checklist rows plus arithmetic, each with a short redacted excerpt, stay well under the DB cap. */
+export const QUOTE_EVIDENCE_STORED_MAX = 120;
+
 const ARITHMETIC_ID = "arithmetic";
+const QUOTE_IDENTITY_ID = "quote_identity";
 
 const STATUS_VALUES = ["clear", "vague", "missing", "na"] as const;
 
@@ -28,6 +38,13 @@ export function activeQuoteCheckIds(
 export type StoredQuoteItem = {
   id: string;
   status: QuoteCheckStatus;
+  /** Redacted excerpt from this quotation. Absent on rows saved before excerpts were stored. */
+  evidence?: string | null;
+};
+
+export type QuoteFindingOptions = {
+  /** Extracted or confirmed company name is already known, so identity copy must not imply otherwise. */
+  companyNameKnown?: boolean;
 };
 
 export type ParsedQuoteModel =
@@ -67,6 +84,7 @@ export function quoteLlmSchema(ids: readonly string[]) {
         z.object({
           id: z.enum(idTuple),
           status: statusSchema(),
+          evidence: z.string().max(QUOTE_EVIDENCE_RAW_MAX).nullable().optional(),
         }),
       )
       .max(ids.length),
@@ -80,15 +98,25 @@ export function parseQuoteModelObject(
   const parsed = quoteLlmSchema(ids).safeParse(value);
   if (!parsed.success) return { kind: "invalid" };
 
-  const byId = new Map<string, QuoteCheckStatus>();
+  const byId = new Map<string, { status: QuoteCheckStatus; evidence: string | null }>();
   for (const item of parsed.data.items) {
-    if (!byId.has(item.id)) byId.set(item.id, item.status);
+    if (!byId.has(item.id)) {
+      byId.set(item.id, {
+        status: item.status,
+        evidence: normalizeQuoteEvidence(item.evidence),
+      });
+    }
   }
 
-  const items: StoredQuoteItem[] = ids.map((id) => ({
-    id,
-    status: byId.get(id) ?? "missing",
-  }));
+  const items: StoredQuoteItem[] = ids.map((id) => {
+    const row = byId.get(id);
+    const item: StoredQuoteItem = {
+      id,
+      status: row?.status ?? "missing",
+    };
+    if (row?.evidence) item.evidence = row.evidence;
+    return item;
+  });
 
   const informative = items.some(
     (item) => item.status === "clear" || item.status === "vague",
@@ -103,28 +131,76 @@ export function parseQuoteModelObject(
   };
 }
 
-export function quoteFindingText(item: StoredQuoteItem): string {
+/**
+ * Short redacted excerpt safe to store and show. Empty, non-text, and
+ * punctuation-only values are dropped. Personal data is masked first.
+ */
+export function normalizeQuoteEvidence(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const redacted = redactFeedbackComment(value).replace(/\s+/gu, " ").trim();
+  if (!redacted || !/[\p{L}\p{N}]/u.test(redacted)) return null;
+  const chars = Array.from(redacted);
+  if (chars.length <= QUOTE_EVIDENCE_STORED_MAX) return redacted;
+  return chars.slice(0, QUOTE_EVIDENCE_STORED_MAX).join("");
+}
+
+function evidenceImpliesUnknownCompany(text: string): boolean {
+  return (
+    /(?:沒有|未有|未列|未知|找不到|缺少|未見|不詳|欠|冇).{0,4}(?:公司(?:名稱|名)|商號)/u.test(text) ||
+    /(?:公司(?:名稱|名)|商號).{0,4}(?:沒有|未有|未知|不詳|欠|找不到)/u.test(text)
+  );
+}
+
+function withEvidence(sentence: string, evidence: string | null): string {
+  return evidence ? `${sentence}${QUOTE_FINDING_EVIDENCE_LABEL_ZH}${evidence}` : sentence;
+}
+
+export function quoteFindingText(item: StoredQuoteItem, options?: QuoteFindingOptions): string {
+  const evidence = normalizeQuoteEvidence(item.evidence);
   if (item.id === ARITHMETIC_ID) {
-    if (item.status === "clear") return QUOTE_FINDING_ARITHMETIC_CLEAR_ZH;
-    if (item.status === "na") return QUOTE_FINDING_NA_ZH;
-    return QUOTE_FINDING_ARITHMETIC_MISMATCH_ZH;
+    const sentence =
+      item.status === "clear"
+        ? QUOTE_FINDING_ARITHMETIC_CLEAR_ZH
+        : item.status === "na"
+          ? QUOTE_FINDING_NA_ZH
+          : QUOTE_FINDING_ARITHMETIC_MISMATCH_ZH;
+    return withEvidence(sentence, evidence);
   }
-  const source = QUOTE_CHECK_ITEMS.find((row) => row.id === item.id);
-  if (item.status === "clear") {
-    return source
-      ? `${QUOTE_FINDING_CLEAR_ZH}${source.clearExample}`
-      : QUOTE_FINDING_CLEAR_ZH;
+  if (
+    item.id === QUOTE_IDENTITY_ID &&
+    options?.companyNameKnown &&
+    (item.status === "vague" || item.status === "missing")
+  ) {
+    const safe = evidence && !evidenceImpliesUnknownCompany(evidence) ? evidence : null;
+    return withEvidence(QUOTE_FINDING_IDENTITY_KNOWN_ZH, safe);
   }
-  if (item.status === "vague") {
-    return source
-      ? `${QUOTE_FINDING_VAGUE_PREFIX_ZH}${source.vagueExample}`
-      : QUOTE_FINDING_VAGUE_PREFIX_ZH;
-  }
-  if (item.status === "missing") return QUOTE_FINDING_MISSING_ZH;
-  return QUOTE_FINDING_NA_ZH;
+  const sentence =
+    item.status === "clear"
+      ? QUOTE_FINDING_CLEAR_ZH
+      : item.status === "vague"
+        ? evidence
+          ? QUOTE_FINDING_VAGUE_WITH_EVIDENCE_ZH
+          : QUOTE_FINDING_VAGUE_ZH
+        : item.status === "missing"
+          ? QUOTE_FINDING_MISSING_ZH
+          : QUOTE_FINDING_NA_ZH;
+  return withEvidence(sentence, evidence);
+}
+
+export function groupQuoteAnalysisItems<T extends { id: string; status: string }>(
+  items: readonly T[],
+): { ask: T[]; settled: T[] } {
+  const rank = new Map<string, number>(QUOTE_CHECK_ITEMS.map((item, index) => [item.id, index]));
+  const sortInChecklistOrder = (rows: T[]) =>
+    [...rows].sort((a, b) => (rank.get(a.id) ?? 1_000) - (rank.get(b.id) ?? 1_000));
+  const ofStatus = (status: string) => sortInChecklistOrder(items.filter((item) => item.status === status));
+  return {
+    ask: [...ofStatus("vague"), ...ofStatus("missing")],
+    settled: [...ofStatus("clear"), ...ofStatus("na")],
+  };
 }
 
 export function quoteItemLabel(id: string): string {
-  if (id === ARITHMETIC_ID) return "加總唔一致";
+  if (id === ARITHMETIC_ID) return "加總是否相符";
   return QUOTE_CHECK_ITEMS.find((row) => row.id === id)?.label ?? id;
 }

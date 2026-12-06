@@ -16,17 +16,12 @@ import {
   QUOTE_BUDGET_ZH,
   QUOTE_FAILED_ZH,
   QUOTE_NOT_QUOTATION_ZH,
-  QUOTE_PDF_ENCRYPTED_ZH,
-  QUOTE_PDF_MAGIC_ZH,
-  QUOTE_PDF_PAGES_ZH,
-  QUOTE_PDF_SIZE_ZH,
-  QUOTE_PDF_TYPE_ZH,
-  QUOTE_PDF_UNREADABLE_ZH,
   QUOTE_QUOTA_ZH,
   QUOTE_RATE_LIMIT_ZH,
   QUOTE_UNAVAILABLE_API_ZH,
+  quotePdfRejection,
 } from "@/lib/quote-analysis/copy";
-import { inspectPdf, type PdfRejectReason } from "@/lib/quote-analysis/pdf";
+import { inspectPdf } from "@/lib/quote-analysis/pdf";
 import {
   parseQuoteModelObject,
   quoteFindingText,
@@ -50,21 +45,18 @@ export type QuoteAnalysisBody = {
   id?: string;
   /** Current response only. Not stored on the checklist row. */
   companyName?: string | null;
-  items?: Array<{ id: string; label: string; status: string; finding: string }>;
+  items?: Array<{
+    id: string;
+    label: string;
+    status: string;
+    finding: string;
+    evidence: string | null;
+  }>;
 };
 
 export type QuoteAnalysisResponse = {
   status: number;
   body: QuoteAnalysisBody;
-};
-
-const PDF_MESSAGE: Record<PdfRejectReason, string> = {
-  type: QUOTE_PDF_TYPE_ZH,
-  magic: QUOTE_PDF_MAGIC_ZH,
-  size: QUOTE_PDF_SIZE_ZH,
-  pages: QUOTE_PDF_PAGES_ZH,
-  encrypted: QUOTE_PDF_ENCRYPTED_ZH,
-  unreadable: QUOTE_PDF_UNREADABLE_ZH,
 };
 
 export async function runQuoteAnalysis(input: {
@@ -97,15 +89,15 @@ export async function runQuoteAnalysis(input: {
     });
   }
   if (!input.bytes) {
-    return json(400, { error: "invalid_pdf", message: QUOTE_PDF_TYPE_ZH });
+    return json(400, quotePdfRejection("type"));
   }
   if (input.bytes.byteLength > MAX_DECLARED_BYTES) {
-    return json(413, { error: "invalid_pdf", message: QUOTE_PDF_SIZE_ZH });
+    return json(413, quotePdfRejection("size"));
   }
 
   const pdf = inspectPdf(input.bytes, input.mediaType);
   if (!pdf.ok) {
-    return json(400, { error: "invalid_pdf", message: PDF_MESSAGE[pdf.reason] });
+    return json(400, quotePdfRejection(pdf.reason));
   }
 
   if (
@@ -203,16 +195,17 @@ export async function runQuoteAnalysis(input: {
   return json(200, {
     id: stored.analysisId,
     companyName: parsed.companyName,
-    items: parsed.items.map(presentItem),
+    items: parsed.items.map((item) => presentItem(item, Boolean(parsed.companyName))),
   });
 }
 
-function presentItem(item: StoredQuoteItem) {
+function presentItem(item: StoredQuoteItem, companyNameKnown: boolean) {
   return {
     id: item.id,
     label: quoteItemLabel(item.id),
     status: item.status,
-    finding: quoteFindingText(item),
+    evidence: item.evidence ?? null,
+    finding: quoteFindingText(item, { companyNameKnown }),
   };
 }
 

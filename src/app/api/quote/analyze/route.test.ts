@@ -131,7 +131,9 @@ describe("POST /api/quote/analyze", () => {
     expect(mocks.getAuthUser).not.toHaveBeenCalled();
     enableAzure();
     mocks.getAuthUser.mockResolvedValue(null);
-    expect((await POST(plain())).status).toBe(415);
+    const rejected = await POST(plain());
+    expect(rejected.status).toBe(415);
+    expect((await rejected.json()).error).toBe("pdf_type");
     expect(mocks.runAnonymousQuoteAnalysis).not.toHaveBeenCalled();
   });
 
@@ -148,6 +150,7 @@ describe("POST /api/quote/analyze", () => {
       }),
     );
     expect(res.status).toBe(413);
+    expect((await res.json()).error).toBe("pdf_size");
     expect(mocks.begin).not.toHaveBeenCalled();
   });
 

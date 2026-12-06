@@ -442,6 +442,19 @@ export function buildQuoteReplyMessage(
   return lines.join("\n");
 }
 
+/** Checklist selections for a saved analysis. Unknown ids are ignored. */
+export function selectionsFromQuoteItems(
+  items: readonly { id: string; status: string }[],
+): QuoteCheckSelections {
+  const allowed = new Set<string>(QUOTE_CHECK_ITEMS.map((item) => item.id));
+  const selections: QuoteCheckSelections = {};
+  for (const item of items) {
+    if (!allowed.has(item.id) || !STATUS_IDS.has(item.status)) continue;
+    selections[item.id as QuoteCheckItemId] = item.status as QuoteCheckStatus;
+  }
+  return selections;
+}
+
 export function quoteSelfCheckUserFacingCopy(): readonly string[] {
   return [
     QUOTE_PAGE_TITLE_ZH,
