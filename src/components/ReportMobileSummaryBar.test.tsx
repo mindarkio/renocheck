@@ -109,9 +109,14 @@ describe("report jump navigation", () => {
     expect(nav.getAttribute("data-testid")).toBe("report-side-jump");
     expect(nav.className).toContain("lg:hidden");
     expect(nav.className).toContain("fixed");
-    expect(nav.className).toContain("w-4");
+    expect(nav.className).toContain("w-11");
+    expect(nav.className).not.toContain("writing-mode");
+    expect(nav.className).not.toContain("w-4");
     expect(nav.className).not.toContain("w-[4.75rem]");
     const current = nav.querySelector("[aria-current='location']");
+    expect(current?.className).toContain("min-h-11");
+    expect(current?.className).toContain("w-11");
+    expect(current?.className).not.toContain("writing-mode");
     expect(current?.textContent).toContain("公司身份");
     expect(current?.textContent).toContain("目前");
     expect(nav.textContent).not.toContain("簽約前準備");

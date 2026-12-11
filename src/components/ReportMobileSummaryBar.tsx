@@ -12,8 +12,9 @@ import {
 import type { RiskReport } from "@/lib/report-schema";
 
 /**
- * Edge tabs in the page's 16px side padding. One tap jumps. The report
- * column keeps its full reading width.
+ * 44px edge rail in space reserved beside the cards. One tap jumps.
+ * Short names wrap onto horizontal lines of two characters so the hit
+ * target stays 44px without taking a wide column out of the report.
  */
 export function ReportMobileSideJump({ report }: { report: RiskReport }) {
   const entries = buildReportTocEntries(report);
@@ -24,7 +25,7 @@ export function ReportMobileSideJump({ report }: { report: RiskReport }) {
     <nav
       aria-label="快速跳轉"
       data-testid="report-side-jump"
-      className="fixed bottom-3 right-0 top-[4.5rem] z-30 w-4 overflow-x-hidden overflow-y-auto lg:hidden"
+      className="fixed bottom-3 right-4 top-[4.5rem] z-30 w-11 overflow-x-hidden overflow-y-auto lg:hidden"
     >
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {entries.map((entry) => (
@@ -54,16 +55,15 @@ function SideJumpLink({
         event.preventDefault();
         requestReportSection(entry.id);
       }}
-      className={`flex min-h-11 w-4 flex-col items-center justify-center gap-0.5 rounded-l-md py-1 text-[12px] leading-4 ${
-        current ? "bg-muted font-semibold text-primary" : "text-primary"
+      className={`flex min-h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1.5 text-center text-[14px] leading-5 ${
+        current
+          ? "border-primary bg-muted font-semibold text-primary"
+          : "border-border bg-card text-primary"
       }`}
     >
-      <span className="[writing-mode:vertical-rl]">{short}</span>
+      <span className="w-[2em]">{short}</span>
       {current ? (
-        <span
-          data-testid="report-jump-current"
-          className="font-medium [writing-mode:vertical-rl]"
-        >
+        <span data-testid="report-jump-current" className="font-medium">
           目前
         </span>
       ) : null}
