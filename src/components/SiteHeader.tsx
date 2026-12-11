@@ -101,7 +101,7 @@ const homeMenuLinkClass = `rounded-md text-white hover:text-white hover:underlin
 const MENU_ID = "site-nav-menu";
 
 const menuButtonClass = (menuOpen: boolean) =>
-  `inline-flex min-h-11 min-w-11 items-center justify-center rounded-md transition-[color,transform,opacity] duration-200 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 sm:hidden ${
+  `inline-flex min-h-12 min-w-12 items-center justify-center rounded-md transition-[color,transform,opacity] duration-200 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 md:hidden ${
     menuOpen
       ? `fixed right-4 top-3 z-[130] text-white ${menuFocusRingClass}`
       : `text-foreground/85 hover:text-foreground ${headerFocusRingClass}`
@@ -113,8 +113,8 @@ function menuFocusables(button: HTMLButtonElement | null): HTMLElement[] {
   return button ? [button, ...links] : links;
 }
 
-/** Tailwind `sm` (40rem). At or above it the sheet and its button are `display: none`. */
-const DESKTOP_MEDIA = "(min-width: 40rem)";
+/** Tailwind `md` (48rem). At or above it the sheet and its button are `display: none`. */
+const DESKTOP_MEDIA = "(min-width: 48rem)";
 
 /** Body children that must stay reachable while the sheet is open. */
 function keepInteractive(el: Element, dialog: Element | null, button: Element | null): boolean {
@@ -180,7 +180,7 @@ function useMobileNavMenu(
       }
       focusables[0]?.focus();
     };
-    // The sheet is display:none from `sm` up. Close it so Tab, scroll and the logo are not stuck.
+    // The sheet is display:none from `md` up. Close it so Tab, scroll and the logo are not stuck.
     const desktop = typeof window.matchMedia === "function" ? window.matchMedia(DESKTOP_MEDIA) : null;
     const onDesktop = () => {
       if (desktop?.matches) setMenuOpen(false);
@@ -231,10 +231,10 @@ function MobileNavMenuPortal({
       id={menuId}
       role="dialog"
       aria-label="網站選單"
-      className={`fixed inset-0 z-[100] flex flex-col bg-primary/95 text-white backdrop-blur-md supports-[backdrop-filter]:bg-primary/85 sm:hidden ${focusOnPrimaryClass}`}
+      className={`fixed inset-0 z-[100] flex flex-col bg-primary/95 text-white backdrop-blur-md supports-[backdrop-filter]:bg-primary/85 md:hidden ${focusOnPrimaryClass}`}
     >
       <nav
-        className="renocheck-menu-panel-in flex flex-1 flex-col items-center justify-center gap-1 px-6 pb-16"
+        className="renocheck-menu-panel-in flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-16"
       >
         {items.map(({ href, label }, index) => (
           <Link
@@ -258,13 +258,13 @@ function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
   const pathname = usePathname();
   const current = currentHref(pathname, items.map((item) => item.href));
   return (
-    <div className="hidden flex-nowrap items-center gap-5 text-sm text-foreground/85 sm:flex">
+    <div className="hidden flex-nowrap items-center gap-5 text-sm text-foreground/85 md:flex">
       {items.map(({ href, label, desktopClass }) => (
         <Link
           key={href}
           href={href}
           aria-current={current === href ? "page" : undefined}
-          className={`${desktopClass ?? "inline-flex"} min-h-11 shrink-0 items-center whitespace-nowrap ${navLinkClass}`}
+          className={`${desktopClass ?? "inline-flex"} min-h-12 shrink-0 items-center whitespace-nowrap ${navLinkClass}`}
         >
           {label}
         </Link>

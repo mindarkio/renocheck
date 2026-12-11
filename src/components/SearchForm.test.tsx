@@ -79,7 +79,7 @@ describe("SearchForm pause and errors", () => {
     expect(input.disabled).toBe(false);
     expect(input.getAttribute("aria-describedby")).toBe("service-paused-banner");
     expect(
-      (screen.getByRole("button", { name: "查閱公開資料摘要" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "搜尋" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
   });
@@ -95,13 +95,13 @@ describe("SearchForm pause and errors", () => {
     fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: "示例裝修有限公司" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "查閱公開資料摘要" }));
+    fireEvent.click(screen.getByRole("button", { name: "搜尋" }));
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toBe(B1);
     });
     expect((screen.getByRole("searchbox") as HTMLInputElement).disabled).toBe(false);
     expect(
-      (screen.getByRole("button", { name: "查閱公開資料摘要" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "搜尋" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
   });
@@ -114,7 +114,7 @@ describe("SearchForm pause and errors", () => {
       fireEvent.change(screen.getByRole("searchbox"), {
         target: { value: "示例裝修有限公司" },
       });
-      fireEvent.click(screen.getByRole("button", { name: "查閱公開資料摘要" }));
+      fireEvent.click(screen.getByRole("button", { name: "搜尋" }));
       await waitFor(() => {
         expect(screen.getByRole("status").textContent).toBe(B1);
       });
@@ -133,7 +133,7 @@ describe("SearchForm pause and errors", () => {
           target: { value: "示例裝修有限公司" },
         });
         await act(async () => {
-          fireEvent.click(screen.getByRole("button", { name: "查閱公開資料摘要" }));
+          fireEvent.click(screen.getByRole("button", { name: "搜尋" }));
         });
         await act(async () => {
           await Promise.resolve();
@@ -162,7 +162,7 @@ describe("SearchForm pause and errors", () => {
       fireEvent.change(screen.getByRole("searchbox"), {
         target: { value: "示例裝修有限公司" },
       });
-      fireEvent.click(screen.getByRole("button", { name: "查閱公開資料摘要" }));
+      fireEvent.click(screen.getByRole("button", { name: "搜尋" }));
       await waitFor(() => {
         expect(screen.getByRole("status").textContent).toBe(B6);
       });
@@ -180,7 +180,7 @@ describe("SearchForm pause and errors", () => {
     fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: "示例裝修有限公司" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "查閱公開資料摘要" }));
+    fireEvent.click(screen.getByRole("button", { name: "搜尋" }));
     await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
     const searchCall = fetchMock.mock.calls.find((call) => {
       const body = JSON.parse(String(call[1]?.body ?? "{}")) as { preview?: string };
@@ -196,5 +196,31 @@ describe("SearchForm pause and errors", () => {
     expect(payload.companyName).toBe("示例裝修有限公司");
     expect(localStorage.getItem(ANON_ID_STORAGE_KEY)).toBe(payload.anonId);
     expect(document.cookie).not.toContain(payload.anonId ?? "");
+  });
+
+  it("submits on Enter and ignores Enter while an IME is composing", async () => {
+    const fetchMock = stubSearchFetch(() => jsonResponse(400, "invalid_input"));
+    render(<SearchForm variant="landing" />);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "示例裝修有限公司" } });
+    fireEvent.click(screen.getByRole("button", { name: "清除" }));
+    expect((input as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("button", { name: "清除" })).toBeNull();
+
+    fireEvent.change(input, { target: { value: "示例裝修有限公司" } });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const preview = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}")) as {
+      preview?: string;
+      companyName?: string;
+    };
+    expect(preview.preview).toBe("register");
+    expect(preview.companyName).toBe("示例裝修有限公司");
   });
 });

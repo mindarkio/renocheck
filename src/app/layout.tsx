@@ -1,5 +1,6 @@
 import type { Viewport } from "next";
 import { Noto_Sans_TC } from "next/font/google";
+import { RouteProgress } from "@/components/RouteProgress";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { buildRootMetadata } from "@/lib/site-metadata";
@@ -37,6 +38,7 @@ export default function RootLayout({
   return (
     <html lang="zh-HK" className={notoSansTc.variable}>
       <body className="flex min-h-screen flex-col overflow-x-hidden antialiased">
+        <RouteProgress />
         <SiteHeader />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
         <SiteFooter />

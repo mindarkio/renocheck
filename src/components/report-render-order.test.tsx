@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 import { cleanup, render } from "@testing-library/react";
 import { buildReportTocEntries } from "@/lib/report-section-toc";
 import { riskReportSchema, type RiskReport } from "@/lib/report-schema";

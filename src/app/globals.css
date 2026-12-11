@@ -74,6 +74,23 @@ body {
   outline-offset: 2px;
 }
 
+/* type=search paints a native clear control. The landing field uses its own ×. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* iOS Safari zooms focused fields under 16px. Unlayered so it wins over text-sm. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @keyframes renocheck-menu-panel-in {
     from {

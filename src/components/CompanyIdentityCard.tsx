@@ -1,5 +1,6 @@
 import { Building2, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
+import { CompaniesRegistryRetry } from "@/components/CompaniesRegistryRetry";
 import { CopyCompanyNameButton } from "@/components/CopyCompanyNameButton";
 import { ReportInfoTip } from "@/components/ReportInfoTip";
 import { buildBdMwcRegistrySearchUrl } from "@/lib/bd-mwc-registry-url";
@@ -98,9 +99,9 @@ function CrSourceAttribution({ retrievedAt }: { retrievedAt: string }) {
 const identityDtClass =
   "w-[4.5rem] shrink-0 text-xs leading-5 text-muted-foreground";
 const identityDdClass =
-  "min-w-0 flex-1 text-[15px] leading-[18px] text-foreground/90";
+  "min-w-0 flex-1 break-words text-[15px] leading-[18px] text-foreground/90";
 const identityEnClass =
-  "min-w-0 flex-1 text-[13px] leading-[18px] text-foreground/90";
+  "min-w-0 flex-1 break-words text-[13px] leading-[18px] text-foreground/90";
 
 function IdentityLink({
   href,
@@ -169,7 +170,7 @@ function MwcRegisterDetails({ report }: { report: RiskReport }) {
           href={mwcHref}
           target="_blank"
           rel="noopener noreferrer"
-          className={`mt-2 inline-flex min-h-11 items-center gap-1 text-[15px] leading-relaxed text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`}
+          className={`mt-2 inline-flex min-h-12 min-w-0 items-center gap-1 break-words text-[15px] leading-relaxed text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`}
         >
           {name}
           <ExternalLink className="size-3 shrink-0 opacity-80" aria-hidden />
@@ -365,6 +366,7 @@ export function CompanyIdentityCard({
             <p className={`${reportBodyClass} mt-1`}>
               {CR_LOOKUP_DEGRADED_ZH}
             </p>
+            <CompaniesRegistryRetry report={report} />
           </div>
         ) : null}
 

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { sendUsageEvent } from "@/lib/usage-events-client";
 import type { RiskReport } from "@/lib/report-schema";
 import { ReportCard } from "./ReportCard";
+import { ReportMobileSummaryBar } from "./ReportMobileSummaryBar";
 import { ReportFeedback } from "./ReportFeedback";
 import { ReportShareButton } from "./ReportShareButton";
 import { ReportSidebarRiskSummary } from "./ReportSidebarRiskSummary";
@@ -123,6 +124,10 @@ export function ReportView({
             載入報告中…
           </div>
         )}
+
+        {report ? (
+          <ReportMobileSummaryBar report={report} />
+        ) : null}
 
         {report ? (
           <div className={`${reportReadingColumnClass} mb-3`}>

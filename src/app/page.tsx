@@ -41,31 +41,31 @@ export default async function Home() {
       <JsonLd data={jsonLd} />
       <div className={`flex flex-col items-center ${marketingPageInnerClass}`}>
         <h1 className="sr-only">香港裝修公司風險參考搜尋</h1>
-        <Link href="/" className="mb-6 rounded-lg sm:mb-8">
+        <Link href="/" className="mb-3 rounded-lg sm:mb-8">
           <Image
             src="/logo/lockup-stacked.svg"
             alt="Renocheck 裝修點評"
             width={216}
             height={254}
-            className="h-[clamp(5.5rem,18vw,7.5rem)] w-auto"
+            className="h-[clamp(4rem,15vw,7.5rem)] w-auto"
             priority
           />
         </Link>
-        <div className="mb-8 max-w-md text-center sm:mb-10">
+        <div className="mb-4 max-w-md text-center sm:mb-10">
           <p className="text-sm font-normal leading-snug tracking-wide text-muted-foreground sm:text-[0.9375rem]">
             {BRAND_TAGLINE_LINES[0]}
           </p>
-          <p className="mt-2.5 text-lg font-semibold leading-snug text-primary sm:mt-3 sm:text-xl sm:leading-tight">
+          <p className="mt-1.5 text-lg font-semibold leading-snug text-primary sm:mt-3 sm:text-xl sm:leading-tight">
             {BRAND_TAGLINE_LINES[1]}
           </p>
         </div>
         {paused ? <ServiceBanner /> : null}
         <SearchForm variant="landing" paused={paused} />
         {quoteOpen ? (
-          <p className="mt-4 text-center text-sm">
+          <p className="mt-3 text-center text-sm sm:mt-4">
             <Link
               href="/quote/upload"
-              className={`${contentLinkClass} inline-flex min-h-11 items-center gap-2 px-2`}
+              className={`${contentLinkClass} inline-flex min-h-12 items-center gap-2 px-2`}
             >
               <Upload
                 className="size-4 shrink-0"

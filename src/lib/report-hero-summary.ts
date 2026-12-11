@@ -79,9 +79,23 @@ export function legalRecordsChip(
   return { label: "判詞庫未對照" };
 }
 
+/**
+ * AI discussion summaries are the highlight rows. Public links can exist
+ * without those rows; that is 「未形成」, not 「未檢出」.
+ * Praise-only highlights stay 「未檢出」 (no dispute signal, summary exists).
+ */
+function discussionSummaryUnformed(report: RiskReport): boolean {
+  const highlights = report.signals.highlights ?? [];
+  const linkCount = report.signals.retrievalEvidence?.length ?? 0;
+  return highlights.length === 0 && linkCount > 0;
+}
+
 /** Forum / public discussion chip label (tone via heroForumChipTone). */
 export function forumDisputeChip(report: RiskReport): { label: string } {
   if (!hasForumDisputeSignal(report)) {
+    if (discussionSummaryUnformed(report)) {
+      return { label: "討論摘要：未形成" };
+    }
     return { label: "公開討論：未檢出" };
   }
   const { disputeLevel, recentDisputeCount } =

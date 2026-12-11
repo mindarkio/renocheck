@@ -106,24 +106,9 @@ import {
   ratedDisputeHighlightCount,
   riskBandRationaleLineZh,
 } from "@/lib/report-risk-band-rationale";
+import { PublicEvidenceList } from "./PublicEvidenceList";
 import { RiskBandMeter } from "./RiskBandMeter";
 import { BOUND_NO_HIGHLIGHT_SUMMARY } from "@/lib/risk-report-calibration-v2";
-import { redactFeedbackComment } from "@/lib/feedback/redact";
-
-/** Third-party SERP text: strip phones, emails, HKID, addresses, honorific names before display. */
-function redactEvidenceText(text: string): string {
-  return redactFeedbackComment(text);
-}
-
-function siteLabel(url: string): string {
-  const safe = safeHttpUrl(url);
-  if (!safe) return "公開連結";
-  try {
-    return new URL(safe).hostname.replace(/^www\./, "") || "公開連結";
-  } catch {
-    return "公開連結";
-  }
-}
 
 function confidenceLabelZh(confidence: RiskReport["confidence"]): string {
   if (confidence === "high") return "較高";
@@ -500,45 +485,10 @@ export function ReportCard({
               本次未形成討論摘要，以下連結供自行閱讀核實。
             </p>
           ) : null}
-          <ul className="list-none space-y-0 p-0">
-            {report.signals.retrievalEvidence!.map((item) => {
-              const href = safeHttpUrl(item.url);
-              const label = item.title
-                ? redactEvidenceText(item.title)
-                : siteLabel(item.url);
-              return (
-                <li key={item.url} className={reportListRowClass}>
-                  {href ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-start gap-2 font-medium text-primary underline-offset-2 hover:underline break-all"
-                    >
-                      <ExternalLink
-                        className="mt-1 size-4 shrink-0"
-                        aria-hidden
-                      />
-                      <span className="text-sm leading-snug sm:text-[15px]">
-                        {label}
-                      </span>
-                    </a>
-                  ) : (
-                    <span className="inline-flex items-start gap-2 font-medium break-all">
-                      <span className="text-sm leading-snug sm:text-[15px]">
-                        {label}
-                      </span>
-                    </span>
-                  )}
-                  {item.snippetExcerpt && highlights.length === 0 ? (
-                    <p className={`mt-2 ${reportMetaClass}`}>
-                      {redactEvidenceText(item.snippetExcerpt)}
-                    </p>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+          <PublicEvidenceList
+            items={report.signals.retrievalEvidence!}
+            showSnippets={highlights.length === 0}
+          />
         </ReportBlock>
       )}
       </>
@@ -584,7 +534,7 @@ export function ReportCard({
             風險參考分檔
           </p>
           <p
-            className={`mt-2 ${reportRiskBandDisplayClass} ${riskBandMeterActiveLabelClass(headerRiskBandZh, true)}`}
+            className={`mt-2 break-words ${reportRiskBandDisplayClass} ${riskBandMeterActiveLabelClass(headerRiskBandZh, true)}`}
           >
             {headerBandLabel}
           </p>
@@ -613,7 +563,7 @@ export function ReportCard({
         </div>
 
         <div
-          className="mt-4 flex flex-wrap gap-2 border-t border-primary-foreground/15 pt-4"
+          className="mt-4 flex min-w-0 flex-wrap gap-2 border-t border-primary-foreground/15 pt-4"
           aria-label="官方資質與糾紛及投訴歷史"
         >
             {mwcRegistryHref ? (
@@ -868,12 +818,9 @@ export function ReportCard({
             const when = simplifyHighlightWhen(h);
             const source = h.sourceName?.trim();
             const href = safeHttpUrl(h.url);
-            return (
-              <section
-                key={h.url}
-                className={`${reportShellClass} relative flex h-full min-w-0 flex-col overflow-hidden px-5 pb-5 pt-6 lg:px-8 lg:pb-8 lg:pt-8 ${isLastOdd ? reportHighlightLastOddClass : ""}`}
-                aria-labelledby={titleId}
-              >
+            const shellClass = `${reportShellClass} relative flex h-full min-w-0 flex-col overflow-hidden break-words px-5 pb-5 pt-6 lg:px-8 lg:pb-8 lg:pt-8 ${isLastOdd ? reportHighlightLastOddClass : ""}`;
+            const card = (
+              <>
                 {source ? (
                   <span
                     className={`pointer-events-none absolute right-0 top-0 z-[1] inline-flex max-w-[62%] items-center truncate rounded-bl-xl rounded-tr-2xl px-2.5 py-1.5 text-xs font-bold leading-none tracking-wide ${sourceBadgeAppearance(source, h.url)}`}
@@ -882,26 +829,13 @@ export function ReportCard({
                     {sourceBadgeLabel(source, h.url)}
                   </span>
                 ) : null}
-                {href ? (
-                  <a
-                    id={titleId}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`block w-full max-w-[40em] line-clamp-3 text-[15px] font-semibold leading-snug text-primary underline-offset-2 hover:underline lg:text-base ${reportExternalLinkTouchClass}`}
-                    title={title}
-                  >
-                    {title}
-                  </a>
-                ) : (
-                  <p
-                    id={titleId}
-                    className={`block w-full max-w-[40em] line-clamp-3 text-[15px] font-semibold leading-snug text-foreground lg:text-base ${reportExternalLinkTouchClass}`}
-                    title={title}
-                  >
-                    {title}
-                  </p>
-                )}
+                <p
+                  id={titleId}
+                  className={`block w-full max-w-[40em] break-words text-[15px] font-semibold leading-snug line-clamp-3 lg:text-base ${href ? "text-primary" : "text-foreground"} ${reportExternalLinkTouchClass}`}
+                  title={title}
+                >
+                  {title}
+                </p>
                 {when ? (
                   <p className={`mt-2 ${reportMetaClass} tabular-nums`}>
                     {when}
@@ -909,7 +843,7 @@ export function ReportCard({
                 ) : null}
                 {body ? (
                   <p
-                    className={`mt-2 max-w-[40em]! flex-1 ${reportMetaClass} line-clamp-3 sm:line-clamp-4`}
+                    className={`mt-2 max-w-[40em]! flex-1 break-words ${reportMetaClass} line-clamp-3 sm:line-clamp-4`}
                     title={body}
                   >
                     {body}
@@ -918,10 +852,33 @@ export function ReportCard({
                   <div className="flex-1" aria-hidden />
                 )}
                 {h.incidentType ? (
-                  <p className={`mt-auto pt-2 text-xs font-medium text-primary lg:text-sm`}>
+                  <p className="mt-auto pt-2 text-xs font-medium text-primary lg:text-sm">
                     {incidentHashtag(h.incidentType)}
                   </p>
                 ) : null}
+              </>
+            );
+            if (href) {
+              return (
+                <a
+                  key={h.url}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${shellClass} underline-offset-2 hover:underline`}
+                  aria-labelledby={titleId}
+                >
+                  {card}
+                </a>
+              );
+            }
+            return (
+              <section
+                key={h.url}
+                className={shellClass}
+                aria-labelledby={titleId}
+              >
+                {card}
               </section>
             );
           })}

@@ -10,7 +10,9 @@ describe("RiskBandMeter", () => {
     const { container } = render(
       <RiskBandMeter bandZh="風險中等" onPrimary emphasized />,
     );
-    const spans = [...container.querySelectorAll("div.grid span")];
+    const spans = [...container.querySelectorAll("span")].filter((span) =>
+      ["偏高", "中等", "中性", "未見負面"].includes(span.textContent ?? ""),
+    );
     expect(spans.length).toBeGreaterThan(0);
     for (const span of spans) {
       if (span.textContent === "中等") {
