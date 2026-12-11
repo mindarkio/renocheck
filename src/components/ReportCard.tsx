@@ -106,7 +106,10 @@ import {
   riskBandRationaleLineZh,
 } from "@/lib/report-risk-band-rationale";
 import { PublicEvidenceList } from "./PublicEvidenceList";
-import { ReportMobileAccordion } from "./ReportMobileAccordion";
+import {
+  ReportDisclosureChevron,
+  ReportMobileAccordion,
+} from "./ReportMobileAccordion";
 import { ReportMobileStatusGrid } from "./ReportMobileStatusGrid";
 import { RiskBandMeter } from "./RiskBandMeter";
 import {
@@ -655,6 +658,7 @@ export function ReportCard({
           title="屋宇署名冊"
           status={mobileMwcStatus(report).label}
           defaultOpen={
+            // An alert or a CR-found miss note is a lead; empty and 今次未齊 stay closed.
             showCrRegistrationAlert ||
             showMwcMissNote ||
             mobileMwcStatus(report).open
@@ -1006,11 +1010,12 @@ export function ReportCard({
       </footer>
     ) : null}
 
-    <details className={`${reportShellClass} ${reportBlockClass}`}>
-      <summary className="flex max-lg:min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
+    <details className={`group ${reportShellClass} ${reportBlockClass}`}>
+      <summary className="flex max-lg:min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
         <SectionHeading id="signing-prep-heading" icon={ListChecks}>
           {SIGNING_PREP_HEADING_ZH}
         </SectionHeading>
+        <ReportDisclosureChevron className="ml-auto" />
       </summary>
       <ul
         className={`mt-4 list-disc space-y-2 pl-5 marker:text-primary/40 ${reportBodyClass} text-muted-foreground`}
@@ -1049,7 +1054,7 @@ export function ReportCard({
       </ol>
     </details>
 
-    <details className={`${reportShellClass} ${reportBlockClass}`}>
+    <details className={`group ${reportShellClass} ${reportBlockClass}`}>
       <summary className="flex max-lg:min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
         <SectionHeading id="report-limits-heading" icon={CircleHelp}>
           {REPORT_SCOPE_LIMITS_HEADING_ZH}
@@ -1057,6 +1062,7 @@ export function ReportCard({
         <span className="text-sm font-medium text-muted-foreground">
           {REPORT_SCOPE_LIMITS_BULLETS_ZH.length} 項
         </span>
+        <ReportDisclosureChevron className="ml-auto" />
       </summary>
       <p className={`mt-4 ${reportBodyClass}`} role="note">
         {THIRD_PARTY_REDACTION_NOTICE_ZH}

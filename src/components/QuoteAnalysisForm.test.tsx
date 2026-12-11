@@ -45,6 +45,9 @@ describe("quote acknowledgement", () => {
     expect(input.className).toContain("sr-only");
     expect(input.className).not.toContain("hidden");
     expect(input.validationMessage).toBe(QUOTE_PICK_FIRST_ZH);
+    expect(screen.queryByText(QUOTE_PICK_FIRST_ZH)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "開始分析" }));
+    expect(screen.getByText(QUOTE_PICK_FIRST_ZH)).toBeTruthy();
     expect(screen.getByRole("button", { name: /輕觸選擇 PDF 報價單/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /點擊選擇 PDF 檔案或拖放到此處/ })).toBeTruthy();
     const submit = screen.getByRole("button", { name: "開始分析" });

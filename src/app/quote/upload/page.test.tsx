@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAuthUser } from "@/lib/supabase/server";
 import {
@@ -55,13 +55,16 @@ describe("quote upload page", () => {
     vi.stubEnv("AZURE_OPENAI_DEPLOYMENT", "quote-dep");
   }
 
-  it("shows the pick-first note under the file picker when logged out", async () => {
+  it("hides the pick-first note until 開始分析 with no PDF", async () => {
     enableAnalysis();
     render(await QuoteUploadPage());
+    expect(screen.queryByText(QUOTE_PICK_FIRST_ZH)).toBeNull();
+    const input = screen.getByLabelText(QUOTE_FILE_LABEL_ZH);
+    expect(input.getAttribute("aria-describedby")).toBe("quote-pdf-hint");
+    fireEvent.click(screen.getByRole("button", { name: QUOTE_SUBMIT_ZH }));
     const note = screen.getByText(QUOTE_PICK_FIRST_ZH);
     expect(note.tagName).toBe("P");
     expect(screen.getAllByText(QUOTE_PICK_FIRST_ZH)).toHaveLength(1);
-    const input = screen.getByLabelText(QUOTE_FILE_LABEL_ZH);
     const describedBy = input.getAttribute("aria-describedby")?.split(" ") ?? [];
     expect(describedBy).toEqual(["quote-pdf-hint", note.id]);
     for (const id of describedBy) expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
@@ -69,11 +72,13 @@ describe("quote upload page", () => {
     expect(input.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows the pick-first note when signed in too", async () => {
+  it("hides the pick-first note when signed in until 開始分析 with no PDF", async () => {
     enableAnalysis();
     vi.mocked(getAuthUser).mockResolvedValueOnce({ id: "u1", email: "a@example.invalid" } as never);
     render(await QuoteUploadPage());
     expect(screen.getByRole("button", { name: QUOTE_SUBMIT_ZH })).toBeTruthy();
+    expect(screen.queryByText(QUOTE_PICK_FIRST_ZH)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: QUOTE_SUBMIT_ZH }));
     expect(screen.getAllByText(QUOTE_PICK_FIRST_ZH)).toHaveLength(1);
   });
 

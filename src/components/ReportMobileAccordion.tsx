@@ -1,14 +1,42 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
   REPORT_SECTION_EVENT,
   scrollToReportSection,
 } from "@/components/report-section-events";
 
+const chevronClass =
+  "size-4 shrink-0 text-primary transition-transform duration-200 motion-reduce:transition-none";
+
+/**
+ * Chevron on a disclosure title row. Pass `open` for a button accordion.
+ * Omit it inside `<details class="group">` so `group-open` rotates it.
+ */
+export function ReportDisclosureChevron({
+  open,
+  className = "",
+}: {
+  open?: boolean;
+  className?: string;
+}) {
+  const turned =
+    open === undefined ? "group-open:rotate-180" : open ? "rotate-180" : "";
+  return (
+    <ChevronDown
+      className={`${chevronClass} ${turned} ${className}`.trim()}
+      aria-hidden
+    />
+  );
+}
+
 /**
  * Collapsible card below lg. At lg the header is hidden and the body stays
  * open, so the desktop report does not become an accordion.
+ *
+ * `defaultOpen={false}` stays closed below md (768px). At md and wider the
+ * section starts open; a tap below lg can still collapse it.
  */
 export function ReportMobileAccordion({
   title,
@@ -23,7 +51,13 @@ export function ReportMobileAccordion({
   listenIds: readonly string[];
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(() => {
+    if (defaultOpen) return true;
+    // Report content mounts on the client, after the report fetch, so the
+    // first render can read the viewport without a hydration mismatch.
+    if (typeof window.matchMedia !== "function") return false;
+    return window.matchMedia("(min-width: 768px)").matches;
+  });
   const panelId = useId();
   const rootId = listenIds[0] ? `${listenIds[0]}-section` : panelId;
 
@@ -58,9 +92,7 @@ export function ReportMobileAccordion({
             {status}
           </span>
         </span>
-        <span className="shrink-0 text-sm text-primary" aria-hidden>
-          {open ? "▴" : "▾"}
-        </span>
+        <ReportDisclosureChevron open={open} />
       </button>
       <div id={panelId} className={open ? undefined : "max-lg:hidden"}>
         {children}

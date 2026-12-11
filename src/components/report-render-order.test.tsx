@@ -222,6 +222,13 @@ describe("ReportCard section render order", () => {
       .querySelector("#signing-prep-heading")
       ?.closest("details");
     expect(prep?.open).toBe(false);
+    for (const details of [limits, prep]) {
+      expect(details?.className).toContain("group");
+      const chevron = [...(details?.querySelectorAll("summary svg") ?? [])].find(
+        (svg) => svg.getAttribute("class")?.includes("group-open:rotate-180"),
+      );
+      expect(chevron?.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 
   it("判詞四態都渲染自行再查", () => {

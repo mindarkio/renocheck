@@ -102,6 +102,7 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
   const [extracted, setExtracted] = useState<string | null | undefined>(undefined);
   const [nameConfirmed, setNameConfirmed] = useState(false);
   const [reportItems, setReportItems] = useState<ChecklistItem[] | null>(null);
+  const [showPickFirst, setShowPickFirst] = useState(false);
 
   useEffect(() => {
     authedRef.current = signedIn;
@@ -144,6 +145,7 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
     if (syncInput) syncInputFile(next);
     pdfInputRef.current?.setCustomValidity("");
     setError(null);
+    setShowPickFirst(false);
     rememberFile(next);
     maybeAutoRun();
   }
@@ -307,8 +309,13 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
     else void submitExtraction();
   }
 
+  function noteMissingPdf() {
+    if (!fileRef.current) setShowPickFirst(true);
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    noteMissingPdf();
     if (authedRef.current) await submitFull(true);
     else await submitExtraction();
   }
@@ -330,6 +337,7 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
     setModalOpen(false);
     setError(null);
     setPending(false);
+    setShowPickFirst(false);
     requestAnimationFrame(() => document.getElementById("quote-pdf")?.focus());
   }
 
@@ -370,7 +378,12 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
               type="file"
               accept="application/pdf"
               required
-              aria-describedby="quote-pdf-hint quote-pdf-pick-first"
+              aria-describedby={
+                showPickFirst
+                  ? "quote-pdf-hint quote-pdf-pick-first"
+                  : "quote-pdf-hint"
+              }
+              onInvalid={() => setShowPickFirst(true)}
               onChange={(event) => {
                 const next = event.target.files?.[0] ?? null;
                 if (!next) {
@@ -439,10 +452,11 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
             <p id="quote-pdf-hint" className="mt-1 text-sm text-muted-foreground">
               {QUOTE_FILE_HINT_ZH}
             </p>
-            {/* Owner choice 2026-11-02: show under the file picker, the upload button in both states. */}
-            <p id="quote-pdf-pick-first" className="mt-1 text-sm text-muted-foreground">
-              {QUOTE_PICK_FIRST_ZH}
-            </p>
+            {showPickFirst ? (
+              <p id="quote-pdf-pick-first" className="mt-1 text-sm text-muted-foreground">
+                {QUOTE_PICK_FIRST_ZH}
+              </p>
+            ) : null}
           </div>
           <label className="flex min-h-12 items-start gap-3 py-2 text-sm text-foreground md:py-0">
             <input
@@ -477,6 +491,7 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
           <button
             type="submit"
             disabled={pending}
+            onClick={noteMissingPdf}
             className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-4 text-base font-medium text-primary-foreground disabled:opacity-60"
           >
             {QUOTE_SUBMIT_ZH}
