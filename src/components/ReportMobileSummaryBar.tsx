@@ -68,14 +68,14 @@ export function ReportMobileSideJump({ report }: { report: RiskReport }) {
       <div
         data-testid="report-side-jump-list"
         data-state={open ? "open" : "closed"}
-        className={`fixed right-0 top-20 z-30 max-h-[calc(100dvh-8rem)] overflow-y-auto transition-transform duration-300 motion-reduce:transition-none ${
-          open ? "translate-x-0" : "pointer-events-none translate-x-full"
+        className={`fixed right-2 top-16 z-30 max-h-[calc(100dvh-6rem)] w-max max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto transition-transform duration-300 motion-reduce:transition-none ${
+          open ? "translate-x-0" : "pointer-events-none translate-x-[calc(100%+0.5rem)]"
         }`}
       >
         <nav
           aria-label="快速跳轉"
           aria-hidden={open ? undefined : true}
-          className="w-max max-w-[70vw] rounded-l-xl border border-border bg-card/95 shadow-lg"
+          className="rounded-l-xl border border-border bg-card/95 pr-1 shadow-lg"
         >
           <ul className="m-0 list-none p-0">
             {entries.map((entry) => (
@@ -88,7 +88,7 @@ export function ReportMobileSideJump({ report }: { report: RiskReport }) {
       </div>
       <p
         data-testid="report-jump-indicator"
-        className={`fixed right-0 top-20 z-30 flex min-h-11 items-center gap-1 rounded-l-full border border-border bg-card px-3 text-sm font-medium text-primary shadow-sm ${
+        className={`fixed right-2 top-1 z-50 flex min-h-11 max-w-[11rem] items-center gap-1 rounded-full border border-border bg-card px-3 text-sm font-medium text-primary shadow-sm ${
           open ? "hidden" : ""
         }`}
       >
@@ -152,7 +152,7 @@ export function ReportMobileSummaryBar({ report }: { report: RiskReport }) {
       className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur lg:hidden"
       data-testid="report-mobile-summary"
     >
-      <div className="flex min-h-12 items-center gap-2">
+      <div className="flex min-h-12 items-center gap-2 pr-32">
         <p className="min-w-0 flex-1 truncate text-sm font-medium">
           <span className="text-foreground">風險：</span>
           <span className={riskBandMeterActiveLabelClass(bandZh, false)}>

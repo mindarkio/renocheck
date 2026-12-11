@@ -109,6 +109,7 @@ describe("report jump navigation", () => {
     expect(screen.queryByRole("dialog", { name: "快速跳轉" })).toBeNull();
 
     const list = screen.getByTestId("report-side-jump-list");
+    expect(list.className).toContain("right-2");
     expect(list.getAttribute("data-state")).toBe("closed");
     expect(screen.getByTestId("report-jump-indicator").textContent).toContain("公司身份");
     expect(screen.getByTestId("report-jump-indicator").textContent).toContain("目前");
