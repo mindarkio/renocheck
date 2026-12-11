@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { riskBandMeterActiveLabelClass } from "@/lib/risk-band-display";
 import {
   ReportMobileSideJump,
   ReportMobileSummaryBar,
@@ -81,10 +82,12 @@ function report(): RiskReport {
 describe("report jump navigation", () => {
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  it("lists sections on the side rail and marks the current one in one tap", () => {
+  it("hides the side jump until scroll, then slides the list in and back", () => {
+    vi.useFakeTimers();
     vi.stubGlobal("IntersectionObserver", ImmediateObserver);
     const identity = document.createElement("h2");
     identity.id = "cr-identity-heading";
@@ -105,25 +108,45 @@ describe("report jump navigation", () => {
     expect(screen.queryByRole("button", { name: /快速跳轉/ })).toBeNull();
     expect(screen.queryByRole("dialog", { name: "快速跳轉" })).toBeNull();
 
+    const list = screen.getByTestId("report-side-jump-list");
+    expect(list.getAttribute("data-state")).toBe("closed");
+    expect(screen.getByTestId("report-jump-indicator").textContent).toContain("公司身份");
+    expect(screen.getByTestId("report-jump-indicator").textContent).toContain("目前");
+
+    fireEvent.scroll(window);
+    expect(list.getAttribute("data-state")).toBe("open");
     const nav = screen.getByRole("navigation", { name: "快速跳轉" });
-    expect(nav.getAttribute("data-testid")).toBe("report-side-jump");
-    expect(nav.className).toContain("lg:hidden");
-    expect(nav.className).toContain("fixed");
-    expect(nav.className).toContain("w-11");
-    expect(nav.className).not.toContain("writing-mode");
-    expect(nav.className).not.toContain("w-4");
-    expect(nav.className).not.toContain("w-[4.75rem]");
-    const current = nav.querySelector("[aria-current='location']");
-    expect(current?.className).toContain("min-h-11");
-    expect(current?.className).toContain("w-11");
-    expect(current?.className).not.toContain("writing-mode");
-    expect(current?.textContent).toContain("公司身份");
-    expect(current?.textContent).toContain("目前");
     expect(nav.textContent).not.toContain("簽約前準備");
     expect(nav.textContent).not.toContain("報告範圍");
+    const current = nav.querySelector("[aria-current='location']");
+    expect(current?.className).toContain("min-h-11");
+    expect(current?.className).toContain("whitespace-nowrap");
+    expect(current?.textContent).toContain("公司身份");
+    expect(current?.textContent).toContain("目前");
 
     fireEvent.click(screen.getByRole("link", { name: /公開判詞紀錄/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(list.getAttribute("data-state")).toBe("closed");
+    expect(screen.getByTestId("report-jump-indicator").className).not.toContain("hidden");
+  });
+
+  it("colors the sticky risk level with the light-surface meter class", () => {
+    vi.stubGlobal("IntersectionObserver", ImmediateObserver);
+    render(
+      <>
+        <div id="report-hero" />
+        <ReportMobileSummaryBar report={report()} />
+      </>,
+    );
+    const prefix = screen.getByText("風險：");
+    expect(prefix.className).toContain("text-foreground");
+    const level = screen.getByText("中性");
+    expect(level.className).toContain("text-primary");
+    expect(level.className).toBe(riskBandMeterActiveLabelClass("中性", false));
   });
 
   it("marks the current section in the desktop table of contents", () => {

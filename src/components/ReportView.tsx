@@ -96,7 +96,7 @@ export function ReportView({
       <div className={siteLayoutGutterClass}>
       <div className={reportPageColumnClass} data-testid="report-layout-container">
         <div className={reportGridClass} data-testid="report-layout-grid">
-          <div className={`${reportMainColumnClass} max-lg:pr-12`} data-testid="report-main-column">
+          <div className={reportMainColumnClass} data-testid="report-main-column">
         {error && (
           <div
             className={`${reportReadingColumnClass} rounded-xl border border-warning/35 bg-warning-foreground/50 px-4 py-3 text-sm leading-relaxed text-warning`}

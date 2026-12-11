@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { requestReportSection } from "@/components/report-section-events";
 import { useActiveReportSection } from "@/components/use-active-report-section";
-import { reportCardHeaderBandLabel } from "@/lib/report-card-legal-degraded-ui";
+import {
+  reportCardHeaderBandLabel,
+  reportCardHeaderRiskBandZh,
+} from "@/lib/report-card-legal-degraded-ui";
+import { riskBandMeterActiveLabelClass } from "@/lib/risk-band-display";
 import {
   buildReportTocEntries,
   reportSectionShortLabel,
@@ -11,30 +15,87 @@ import {
 } from "@/lib/report-section-toc";
 import type { RiskReport } from "@/lib/report-schema";
 
+const SLIDE_IDLE_MS = 700;
+
 /**
- * 44px edge rail in space reserved beside the cards. One tap jumps.
- * Short names wrap onto horizontal lines of two characters so the hit
- * target stays 44px without taking a wide column out of the report.
+ * Hidden at the top of the report. After the summary scrolls away, scrolling
+ * slides a one-line label list in from the right. When scrolling stops, the
+ * list slides back and only the current-section chip stays.
  */
 export function ReportMobileSideJump({ report }: { report: RiskReport }) {
   const entries = buildReportTocEntries(report);
   const activeId = useActiveReportSection(entries.map((entry) => entry.id));
-  if (entries.length === 0) return null;
+  const [pastSummary, setPastSummary] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const hero = document.getElementById("report-hero");
+    if (!hero || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setPastSummary(entry ? !entry.isIntersecting : false);
+    });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!pastSummary) {
+      setOpen(false);
+      return;
+    }
+    let timer = 0;
+    function onScroll() {
+      setOpen(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setOpen(false), SLIDE_IDLE_MS);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+    };
+  }, [pastSummary]);
+
+  if (!pastSummary || entries.length === 0) return null;
+
+  const active = entries.find((entry) => entry.id === activeId) ?? entries[0];
+  const activeShort = active
+    ? reportSectionShortLabel(active.id, active.label)
+    : "";
 
   return (
-    <nav
-      aria-label="快速跳轉"
-      data-testid="report-side-jump"
-      className="fixed bottom-3 right-4 top-[4.5rem] z-30 w-11 overflow-x-hidden overflow-y-auto lg:hidden"
-    >
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            <SideJumpLink entry={entry} current={entry.id === activeId} />
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="lg:hidden" data-testid="report-side-jump">
+      <div
+        data-testid="report-side-jump-list"
+        data-state={open ? "open" : "closed"}
+        className={`fixed right-0 top-20 z-30 max-h-[calc(100dvh-8rem)] overflow-y-auto transition-transform duration-300 motion-reduce:transition-none ${
+          open ? "translate-x-0" : "pointer-events-none translate-x-full"
+        }`}
+      >
+        <nav
+          aria-label="快速跳轉"
+          aria-hidden={open ? undefined : true}
+          className="w-max max-w-[70vw] rounded-l-xl border border-border bg-card/95 shadow-lg"
+        >
+          <ul className="m-0 list-none p-0">
+            {entries.map((entry) => (
+              <li key={entry.id}>
+                <SideJumpLink entry={entry} current={entry.id === activeId} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+      <p
+        data-testid="report-jump-indicator"
+        className={`fixed right-0 top-20 z-30 flex min-h-11 items-center gap-1 rounded-l-full border border-border bg-card px-3 text-sm font-medium text-primary shadow-sm ${
+          open ? "hidden" : ""
+        }`}
+      >
+        <span data-testid="report-jump-current">目前</span>
+        <span>{activeShort}</span>
+      </p>
+    </div>
   );
 }
 
@@ -55,18 +116,12 @@ function SideJumpLink({
         event.preventDefault();
         requestReportSection(entry.id);
       }}
-      className={`flex min-h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1.5 text-center text-[14px] leading-5 ${
-        current
-          ? "border-primary bg-muted font-semibold text-primary"
-          : "border-border bg-card text-primary"
+      className={`flex min-h-11 items-center justify-between gap-3 whitespace-nowrap px-3 text-[15px] leading-5 ${
+        current ? "bg-muted font-semibold text-foreground" : "text-primary"
       }`}
     >
-      <span className="w-[2em]">{short}</span>
-      {current ? (
-        <span data-testid="report-jump-current" className="font-medium">
-          目前
-        </span>
-      ) : null}
+      <span>{short}</span>
+      {current ? <span className="text-sm font-medium text-primary">目前</span> : null}
     </a>
   );
 }
@@ -77,16 +132,8 @@ function SideJumpLink({
  */
 export function ReportMobileSummaryBar({ report }: { report: RiskReport }) {
   const [visible, setVisible] = useState(false);
+  const bandZh = reportCardHeaderRiskBandZh(report);
   const bandLabel = reportCardHeaderBandLabel(report);
-  const entries = buildReportTocEntries(report);
-  const activeId = useActiveReportSection(entries.map((entry) => entry.id));
-  const activeShort = activeId
-    ? reportSectionShortLabel(
-        activeId,
-        entries.find((entry) => entry.id === activeId)?.label ?? "",
-      )
-    : "";
-  const line = `風險：${bandLabel}`;
 
   useEffect(() => {
     const hero = document.getElementById("report-hero");
@@ -106,15 +153,12 @@ export function ReportMobileSummaryBar({ report }: { report: RiskReport }) {
       data-testid="report-mobile-summary"
     >
       <div className="flex min-h-12 items-center gap-2">
-        <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={line}>
-          {line}
+        <p className="min-w-0 flex-1 truncate text-sm font-medium">
+          <span className="text-foreground">風險：</span>
+          <span className={riskBandMeterActiveLabelClass(bandZh, false)}>
+            {bandLabel}
+          </span>
         </p>
-        {activeShort ? (
-          <p className="max-w-[6.5rem] truncate text-sm text-foreground">
-            <span className="sr-only">目前：</span>
-            {activeShort}
-          </p>
-        ) : null}
       </div>
     </div>
   );
