@@ -780,12 +780,12 @@ describe("ReportCard report trust (PR-BC)", () => {
     assertClean(header?.textContent ?? "");
     const quietHero = within(container.querySelector("header") as HTMLElement);
     const forum = quietHero.getByText("公開討論：未檢出").closest("span");
-    const legal = quietHero.getByText("判詞庫未對照").closest("span");
+    const legal = quietHero.getByText("判詞庫未有對應").closest("span");
     expect(forum?.className).not.toContain("amber");
     expect(legal?.className).not.toContain("amber");
   });
 
-  it("hero chip 顏色：淨討論區（討論區琥珀、判詞庫未對照灰）", () => {
+  it("hero chip 顏色：淨討論區（討論區琥珀、判詞庫未有對應灰）", () => {
     const evaluation = buildEvaluationStub({
       overallGrade: "C",
       confidence: "medium",
@@ -828,7 +828,7 @@ describe("ReportCard report trust (PR-BC)", () => {
     expect(forumHero.getByText("近期糾紛提及 · 1 則").closest("span")?.className).toContain(
       "amber",
     );
-    expect(forumHero.getByText("判詞庫未對照").closest("span")?.className).not.toContain(
+    expect(forumHero.getByText("判詞庫未有對應").closest("span")?.className).not.toContain(
       "amber",
     );
   });
@@ -1497,7 +1497,7 @@ describe("ReportCard report trust (PR-BC)", () => {
     );
     const header = container.querySelector("header");
     assertClean(header?.textContent ?? "");
-    expect(screen.queryByText("判詞庫未對照")).toBeNull();
+    expect(screen.queryByText("判詞庫未有對應")).toBeNull();
     expect(container.textContent ?? "").not.toMatch(/公開判詞 ·/);
   });
 

@@ -15,7 +15,11 @@ export const MOBILE_EMPTY_STATUS_ZH = "未有對應紀錄";
 
 export type MobileSectionStatus = {
   label: string;
-  /** Open on small screens when there is a record or a signal worth reading. */
+  /**
+   * Starts open on a narrow screen when there is a record or a lead worth
+   * reading. 「未有對應紀錄」 and incomplete lookups（今次未齊） start closed.
+   * At md and above the accordion still starts open; see ReportMobileAccordion.
+   */
   open: boolean;
   anchorId: string;
 };
@@ -65,7 +69,7 @@ export function mobileIdentityStatus(report: RiskReport): MobileSectionStatus {
     case "unavailable":
       return {
         label: CR_STATUS_CHIP_UNAVAILABLE_ZH,
-        open: true,
+        open: false,
         anchorId: "cr-lookup-unavailable-heading",
       };
     case "not_found":
@@ -93,7 +97,7 @@ export function mobileLegalStatus(report: RiskReport): MobileSectionStatus {
     };
   }
   if (isReportLegalLookupDegraded(report)) {
-    return { label: "今次未齊", open: true, anchorId: "legal-events-heading" };
+    return { label: "今次未齊", open: false, anchorId: "legal-events-heading" };
   }
   return {
     label: MOBILE_EMPTY_STATUS_ZH,

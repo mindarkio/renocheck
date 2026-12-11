@@ -192,10 +192,10 @@ describe("reportHeroSummaryZh", () => {
 });
 
 describe("hero chips — four quadrants (labels)", () => {
-  it("neither: 公開討論未檢出 + 判詞庫未對照", () => {
+  it("neither: 公開討論未檢出 + 判詞庫未有對應", () => {
     const r = baseReport();
     expect(forumDisputeChip(r).label).toBe("公開討論：未檢出");
-    expect(legalRecordsChip(r)?.label).toBe("判詞庫未對照");
+    expect(legalRecordsChip(r)?.label).toBe("判詞庫未有對應");
   });
 
   it("links without a discussion summary → 討論摘要：未形成", () => {
@@ -262,7 +262,7 @@ describe("hero chips — four quadrants (labels)", () => {
       },
     });
     expect(forumDisputeChip(r).label).toBe("近期糾紛提及 · 1 則");
-    expect(legalRecordsChip(r)?.label).toBe("判詞庫未對照");
+    expect(legalRecordsChip(r)?.label).toBe("判詞庫未有對應");
   });
 
   it("legal only", () => {

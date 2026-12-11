@@ -76,7 +76,7 @@ export function legalRecordsChip(
       label: count === 1 ? "公開判詞 · 1 宗" : `公開判詞 · ${count} 宗`,
     };
   }
-  return { label: "判詞庫未對照" };
+  return { label: "判詞庫未有對應" };
 }
 
 /**
