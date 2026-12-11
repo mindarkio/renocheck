@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { sendUsageEvent } from "@/lib/usage-events-client";
 import type { RiskReport } from "@/lib/report-schema";
 import { ReportCard } from "./ReportCard";
+import { ReportMobileSummaryBar } from "./ReportMobileSummaryBar";
 import { ReportFeedback } from "./ReportFeedback";
 import { ReportShareButton } from "./ReportShareButton";
 import { ReportSidebarRiskSummary } from "./ReportSidebarRiskSummary";
@@ -88,7 +89,7 @@ export function ReportView({
   }, [fingerprint]);
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col pb-12 pt-5 sm:pb-16 sm:pt-7">
+    <main className="flex min-h-0 flex-1 flex-col bg-muted pb-12 pt-5 sm:pb-16 sm:pt-7 lg:bg-transparent">
       <div className={siteLayoutGutterClass}>
       <div className={reportPageColumnClass} data-testid="report-layout-container">
         <div className={reportGridClass} data-testid="report-layout-grid">
@@ -123,6 +124,10 @@ export function ReportView({
             載入報告中…
           </div>
         )}
+
+        {report ? (
+          <ReportMobileSummaryBar report={report} />
+        ) : null}
 
         {report ? (
           <div className={`${reportReadingColumnClass} mb-3`}>

@@ -96,7 +96,7 @@ describe("focus ring source", () => {
   it("keeps the white ring on navy surfaces and the quote radio label ring", () => {
     const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
     expect(read("src/components/ReportCard.tsx")).toMatch(
-      /bg-primary px-5 py-5[^`]*\$\{focusOnPrimaryClass\}/,
+      /lg:bg-primary[^`]*\$\{focusOnPrimaryClass\}/,
     );
     expect(read("src/components/SiteFooter.tsx")).toMatch(/bg-primary[^`]*\$\{focusOnPrimaryClass\}/);
     expect(read("src/components/SiteHeader.tsx")).toMatch(/bg-primary\/95[^`]*\$\{focusOnPrimaryClass\}/);

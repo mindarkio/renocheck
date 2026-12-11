@@ -198,6 +198,47 @@ describe("hero chips — four quadrants (labels)", () => {
     expect(legalRecordsChip(r)?.label).toBe("判詞庫未對照");
   });
 
+  it("links without a discussion summary → 討論摘要：未形成", () => {
+    const r = baseReport({
+      signals: {
+        ...baseReport().signals,
+        highlights: [],
+        retrievalEvidence: [
+          {
+            url: "https://example.com/thread",
+            title: "公開帖",
+            snippetExcerpt: "摘錄",
+            matchedToken: "測試",
+            matchReason: "entity_token",
+          },
+        ],
+      },
+    });
+    expect(forumDisputeChip(r).label).toBe("討論摘要：未形成");
+    expect(heroForumChipTone(r, "warning")).toBe("muted");
+  });
+
+  it("praise summary with no dispute stays 未檢出 even when links exist", () => {
+    const r = baseReport({
+      signals: {
+        ...baseReport().signals,
+        discussionCount: 1,
+        highlights: [{ summaryZh: "好評", url: "https://example.com/praise" }],
+        retrievalEvidence: [
+          {
+            url: "https://example.com/thread",
+            title: "公開帖",
+            snippetExcerpt: "摘錄",
+            matchedToken: "測試",
+            matchReason: "entity_token",
+          },
+        ],
+      },
+    });
+    expect(hasForumDisputeSignal(r)).toBe(false);
+    expect(forumDisputeChip(r).label).toBe("公開討論：未檢出");
+  });
+
   it("forum only", () => {
     const r = baseReport({
       signals: {

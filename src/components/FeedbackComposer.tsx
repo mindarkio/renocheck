@@ -132,7 +132,7 @@ export function FeedbackComposer({
               aria-describedby={counterId}
               disabled={busy}
               onChange={(event) => onComment(event.target.value)}
-              className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
+              className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground"
             />
           </label>
           <p id={counterId} className="text-xs text-muted-foreground">

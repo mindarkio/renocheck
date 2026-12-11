@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
 import { CompanyIdentityCard } from "./CompanyIdentityCard";
 import { REPORT_VERSION } from "@/lib/constants";
 import { buildEvaluationStub } from "@/lib/evaluation-stub";
@@ -50,7 +55,10 @@ function assertClean(text: string): void {
   }
 }
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function crRegistry(
   overrides: Partial<CompaniesRegistryOfficial> = {},
@@ -257,6 +265,45 @@ describe("CompanyIdentityCard", () => {
     expect(container.textContent).toContain(CR_LOOKUP_DEGRADED_ZH);
     expect(screen.getByRole("heading", { name: CR_LOOKUP_UNAVAILABLE_HEADING_ZH })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain(CR_LOOKUP_DEGRADED_ZH);
+    expect(screen.getByRole("button", { name: "重新查詢" })).toBeTruthy();
+  });
+
+  it("重新查詢 reruns POST /api/search with the query echo", async () => {
+    push.mockClear();
+    const fetchMock = vi.fn<
+      (
+        input: RequestInfo | URL,
+        init?: RequestInit,
+      ) => Promise<{
+        ok: boolean;
+        status: number;
+        json: () => Promise<{ fingerprint: string }>;
+      }>
+    >(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        fingerprint: "ab".repeat(16),
+      }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <CompanyIdentityCard
+        report={minimalReport(crRegistry({ lookupStatus: "timeout" }))}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "重新查詢" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const payload = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}")) as {
+      companyName?: string;
+      preview?: string;
+      mwcRegistrationNo?: string;
+    };
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe("/api/search");
+    expect(payload.companyName).toBe("合成測試有限公司");
+    expect(payload.preview).toBeUndefined();
+    expect(payload.mwcRegistrationNo).toBeUndefined();
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/report/${"ab".repeat(16)}`));
   });
 
   it("skipped／undefined：仍然顯示身份外殼同官方核對連結", () => {

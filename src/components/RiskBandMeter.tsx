@@ -65,17 +65,17 @@ export function RiskBandMeter({
         </div>
       </div>
       <div
-        className={`mt-2.5 grid grid-cols-4 gap-1 text-center text-xs leading-snug sm:text-sm`}
+        className="mt-2.5 flex flex-wrap gap-2 text-xs leading-snug sm:text-sm"
         aria-hidden
       >
         {RISK_BAND_METER_LEVELS.map((level, i) => (
           <span
             key={level}
-            className={
+            className={`min-w-0 flex-1 basis-[4.25rem] break-words text-center ${
               i === activeIndex
                 ? riskBandMeterActiveLabelClass(level, onPrimary)
                 : labelInactive
-            }
+            }`}
           >
             {RISK_BAND_METER_SHORT_LABELS[level]}
           </span>

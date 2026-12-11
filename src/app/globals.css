@@ -69,9 +69,33 @@ body {
    Only the text field outlines the pill (text fields match :focus-visible on pointer
    too). The icon button keeps its own global outline, so no double ring and no pill
    outline when the button is clicked with a mouse. */
+/* The report summary is a light card below lg and navy from lg up. */
+@media (max-width: 1023px) {
+  #report-hero.focus-on-primary {
+    --focus-ring: var(--brand-navy);
+  }
+}
+
 .search-field-focus:has(input:focus-visible) {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* type=search paints a native clear control. The landing field uses its own ×. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* iOS Safari zooms focused fields under 16px. Unlayered so it wins over text-sm. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

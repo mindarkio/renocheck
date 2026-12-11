@@ -1,5 +1,7 @@
 import { Building2, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
+import { CompaniesRegistryRetry } from "@/components/CompaniesRegistryRetry";
+import { ReportMobileAccordion } from "@/components/ReportMobileAccordion";
 import { CopyCompanyNameButton } from "@/components/CopyCompanyNameButton";
 import { ReportInfoTip } from "@/components/ReportInfoTip";
 import { buildBdMwcRegistrySearchUrl } from "@/lib/bd-mwc-registry-url";
@@ -20,6 +22,10 @@ import {
   CR_CANDIDATE_LIST_EXPLAINER_ZH,
   CR_CANDIDATE_LIST_HEADING_ZH,
 } from "@/lib/cr-register/candidate-copy";
+import {
+  mobileIdentityStatus,
+  mobileMwcStatus,
+} from "@/lib/report-mobile-status";
 import {
   CR_DATA_ATTRIBUTION_ZH,
   CR_IDENTITY_AMBIGUOUS_ZH,
@@ -98,9 +104,9 @@ function CrSourceAttribution({ retrievedAt }: { retrievedAt: string }) {
 const identityDtClass =
   "w-[4.5rem] shrink-0 text-xs leading-5 text-muted-foreground";
 const identityDdClass =
-  "min-w-0 flex-1 text-[15px] leading-[18px] text-foreground/90";
+  "min-w-0 flex-1 break-words text-[15px] leading-[18px] text-foreground/90";
 const identityEnClass =
-  "min-w-0 flex-1 text-[13px] leading-[18px] text-foreground/90";
+  "min-w-0 flex-1 break-words text-[13px] leading-[18px] text-foreground/90";
 
 function IdentityLink({
   href,
@@ -161,7 +167,7 @@ function MwcRegisterDetails({ report }: { report: RiskReport }) {
 
   return (
     <div>
-      <h3 id="mwc-register-heading" className={reportH3CardClass}>
+      <h3 id="mwc-register-heading" className={`max-lg:hidden ${reportH3CardClass}`}>
         政府名冊
       </h3>
       {mwcHref ? (
@@ -169,7 +175,7 @@ function MwcRegisterDetails({ report }: { report: RiskReport }) {
           href={mwcHref}
           target="_blank"
           rel="noopener noreferrer"
-          className={`mt-2 inline-flex min-h-11 items-center gap-1 text-[15px] leading-relaxed text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`}
+          className={`mt-2 inline-flex min-h-12 min-w-0 items-center gap-1 break-words text-[15px] leading-relaxed text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`}
         >
           {name}
           <ExternalLink className="size-3 shrink-0 opacity-80" aria-hidden />
@@ -238,20 +244,33 @@ export function CompanyIdentityCard({
       crBody.hints.includes("incorporation_under_one_year"),
   );
 
+  const identity = mobileIdentityStatus(report);
+  const mwc = mobileMwcStatus(report);
+
   return (
     <section
-      className={`${reportBlockClass}${emphasize ? " bg-muted/30" : ""}`}
+      className={`${reportBlockClass} max-lg:space-y-4 max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-0${emphasize ? " lg:bg-muted/30" : ""}`}
       aria-labelledby="cr-identity-heading"
     >
+      <ReportMobileAccordion
+        title="公司身份"
+        status={identity.label}
+        defaultOpen={identity.open}
+        listenIds={[
+          "cr-identity-heading",
+          "cr-lookup-unavailable-heading",
+          "cr-candidate-list-heading",
+        ]}
+      >
       <h2
         id="cr-identity-heading"
-        className={`flex items-center gap-2 ${reportH2SectionClass}`}
+        className={`flex items-center gap-2 max-lg:hidden ${reportH2SectionClass}`}
       >
         <Building2 className="size-5 shrink-0 text-primary" aria-hidden />
         {CR_IDENTITY_CARD_HEADING_ZH}
       </h2>
 
-      <div className="mt-2 space-y-2">
+      <div className="mt-2 space-y-2 max-lg:mt-3 max-lg:text-[15px] max-lg:leading-relaxed">
         {crBody && isMatched ? (
           <>
             <dl className="space-y-1">
@@ -365,10 +384,9 @@ export function CompanyIdentityCard({
             <p className={`${reportBodyClass} mt-1`}>
               {CR_LOOKUP_DEGRADED_ZH}
             </p>
+            <CompaniesRegistryRetry report={report} />
           </div>
         ) : null}
-
-        <MwcRegisterDetails report={report} />
 
         <ul
           data-testid="company-identity-links"
@@ -388,6 +406,17 @@ export function CompanyIdentityCard({
           ))}
         </ul>
       </div>
+      </ReportMobileAccordion>
+      {report.official.details ? (
+        <ReportMobileAccordion
+          title="屋宇署名冊"
+          status={mwc.label}
+          defaultOpen={mwc.open}
+          listenIds={["mwc-register-heading"]}
+        >
+          <MwcRegisterDetails report={report} />
+        </ReportMobileAccordion>
+      ) : null}
     </section>
   );
 }

@@ -18,6 +18,7 @@ import {
   QUOTE_FILE_HINT_ZH,
   QUOTE_FILE_LABEL_ZH,
   QUOTE_FILE_RESELECT_ZH,
+  QUOTE_PDF_TYPE_ZH,
   QUOTE_PICK_FIRST_ZH,
   QUOTE_RESULT_LEAD_ZH,
   QUOTE_SUBMIT_ZH,
@@ -26,6 +27,24 @@ import {
 
 /** Flag only. The PDF stays in component state. */
 export const QUOTE_FILE_PENDING_KEY = "renocheck:quote-upload-pending";
+
+const QUOTE_DROP_DESKTOP_ZH =
+  "點擊選擇 PDF 檔案或拖放到此處（上限 4MB、最多 6 頁）";
+const QUOTE_DROP_MOBILE_ZH = "輕觸選擇 PDF 報價單（上限 4MB、最多 6 頁）";
+
+function isPdfFile(file: File): boolean {
+  return (
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
+  );
+}
+
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  const mb = bytes / (1024 * 1024);
+  return `${mb >= 10 ? mb.toFixed(0) : mb.toFixed(1)} MB`;
+}
 
 type ChecklistItem = { id: string; label: string; status: string; finding: string };
 
@@ -59,6 +78,8 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
   const sectionHeadingId = useId();
   const checkboxRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<File | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
+  const [dragOver, setDragOver] = useState(false);
   const ackRef = useRef(false);
   const authedRef = useRef(signedIn);
   const inFlight = useRef(false);
@@ -92,6 +113,12 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
     resultHeadingRef.current?.focus();
   }, [reportItems]);
 
+  useLayoutEffect(() => {
+    const input = pdfInputRef.current;
+    if (!input) return;
+    input.setCustomValidity(file ? "" : QUOTE_PICK_FIRST_ZH);
+  }, [file]);
+
   function rememberFile(next: File | null) {
     fileRef.current = next;
     setFile(next);
@@ -99,6 +126,48 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
       writeFlag(QUOTE_FILE_PENDING_KEY);
       sendUsageEvent("quote_file_pick");
     }
+  }
+
+  function syncInputFile(next: File) {
+    const input = pdfInputRef.current;
+    if (!input || typeof DataTransfer === "undefined") return;
+    try {
+      const transfer = new DataTransfer();
+      transfer.items.add(next);
+      input.files = transfer.files;
+    } catch {
+      // The chosen file still lives in component state.
+    }
+  }
+
+  function acceptFile(next: File, syncInput: boolean) {
+    if (syncInput) syncInputFile(next);
+    pdfInputRef.current?.setCustomValidity("");
+    setError(null);
+    rememberFile(next);
+    maybeAutoRun();
+  }
+
+  function clearChosenFile() {
+    fileRef.current = null;
+    setFile(null);
+    clearFlag(QUOTE_FILE_PENDING_KEY);
+    const input = pdfInputRef.current;
+    if (input) {
+      input.value = "";
+      input.setCustomValidity(QUOTE_PICK_FIRST_ZH);
+    }
+    setError(null);
+  }
+
+  function takeDroppedFile(list: FileList | null) {
+    const next = list?.[0];
+    if (!next) return;
+    if (!isPdfFile(next)) {
+      setError(QUOTE_PDF_TYPE_ZH);
+      return;
+    }
+    acceptFile(next, true);
   }
 
   function recordStep(
@@ -295,6 +364,7 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
               {QUOTE_FILE_LABEL_ZH}
             </label>
             <input
+              ref={pdfInputRef}
               id="quote-pdf"
               name="file"
               type="file"
@@ -302,11 +372,70 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
               required
               aria-describedby="quote-pdf-hint quote-pdf-pick-first"
               onChange={(event) => {
-                rememberFile(event.target.files?.[0] ?? null);
-                maybeAutoRun();
+                const next = event.target.files?.[0] ?? null;
+                if (!next) {
+                  rememberFile(null);
+                  return;
+                }
+                if (!isPdfFile(next)) {
+                  event.target.value = "";
+                  setError(QUOTE_PDF_TYPE_ZH);
+                  return;
+                }
+                acceptFile(next, false);
               }}
-              className="mt-1 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-md file:border-0 file:bg-primary file:px-3 file:text-sm file:font-medium file:text-primary-foreground"
+              className="sr-only"
             />
+            {file ? (
+              <div
+                className={`mt-2 flex w-full flex-col gap-3 rounded-xl border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                  dragOver ? "border-primary" : "border-border"
+                }`}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setDragOver(true);
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragOver(false);
+                  takeDroppedFile(event.dataTransfer.files);
+                }}
+              >
+                <div className="min-w-0">
+                  <p className="break-words text-base font-medium text-foreground">{file.name}</p>
+                  <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={clearChosenFile}
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground sm:w-auto"
+                >
+                  移除
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => pdfInputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setDragOver(true);
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragOver(false);
+                  takeDroppedFile(event.dataTransfer.files);
+                }}
+                className={`mt-2 flex min-h-[120px] w-full flex-col items-center justify-center rounded-xl border border-dashed px-4 py-6 text-center text-base text-foreground ${
+                  dragOver ? "border-primary bg-muted" : "border-border bg-muted/40"
+                }`}
+              >
+                <span className="sm:hidden">{QUOTE_DROP_MOBILE_ZH}</span>
+                <span className="hidden sm:inline">{QUOTE_DROP_DESKTOP_ZH}</span>
+              </button>
+            )}
             <p id="quote-pdf-hint" className="mt-1 text-sm text-muted-foreground">
               {QUOTE_FILE_HINT_ZH}
             </p>
@@ -315,7 +444,7 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
               {QUOTE_PICK_FIRST_ZH}
             </p>
           </div>
-          <label className="flex min-h-11 items-start gap-3 text-sm text-foreground">
+          <label className="flex min-h-12 items-start gap-3 py-2 text-sm text-foreground md:py-0">
             <input
               ref={checkboxRef}
               id="quote-ack"
@@ -348,7 +477,7 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-4 text-base font-medium text-primary-foreground disabled:opacity-60"
           >
             {QUOTE_SUBMIT_ZH}
           </button>

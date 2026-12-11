@@ -14,6 +14,7 @@ import { ReportFeedback } from "./ReportFeedback";
 import {
   FEEDBACK_CHANGE_ZH,
   FEEDBACK_CLOSE_LABEL_ZH,
+  FEEDBACK_COMPANY_HEADING_ZH,
   FEEDBACK_DISMISS_ZH,
   FEEDBACK_DOWN_ZH,
   FEEDBACK_ERROR_ZH,
@@ -25,87 +26,13 @@ import {
 
 const FP = "ab".repeat(16);
 
-type Observed = {
-  callback: IntersectionObserverCallback;
-  elements: Element[];
-};
-
-const observers: Observed[] = [];
-
-class MockIntersectionObserver implements IntersectionObserver {
-  readonly root = null;
-  readonly rootMargin = "";
-  readonly thresholds = [0];
-  readonly elements: Element[] = [];
-
-  constructor(private readonly callback: IntersectionObserverCallback) {
-    observers.push({ callback, elements: this.elements });
-  }
-
-  observe(target: Element) {
-    this.elements.push(target);
-  }
-
-  unobserve(target: Element) {
-    const index = this.elements.indexOf(target);
-    if (index >= 0) this.elements.splice(index, 1);
-  }
-
-  disconnect() {
-    this.elements.length = 0;
-  }
-
-  takeRecords(): IntersectionObserverEntry[] {
-    return [];
-  }
-}
-
-function emit(target: Element, ratio: number) {
-  act(() => {
-    for (const observer of observers) {
-      if (!observer.elements.includes(target)) continue;
-      observer.callback(
-        [
-          {
-            isIntersecting: ratio > 0,
-            intersectionRatio: ratio,
-            target,
-            boundingClientRect: target.getBoundingClientRect(),
-            intersectionRect: target.getBoundingClientRect(),
-            rootBounds: null,
-            time: 0,
-          },
-        ],
-        observers[0] as unknown as IntersectionObserver,
-      );
-    }
-  });
-}
-
-function sentinel(): Element {
-  const el = document.querySelector("[data-feedback-sentinel]");
-  if (!el) throw new Error("missing sentinel");
-  return el;
-}
-
 function inlineBox(): HTMLElement {
   const el = document.querySelector("[data-feedback-inline]");
   if (!(el instanceof HTMLElement)) throw new Error("missing inline");
   return el;
 }
 
-function slideOutOfView() {
-  emit(inlineBox(), 0);
-}
-
-function showViaSentinel() {
-  slideOutOfView();
-  emit(sentinel(), 1);
-}
-
 beforeEach(() => {
-  observers.length = 0;
-  vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
   localStorage.clear();
   sessionStorage.clear();
   vi.stubGlobal(
@@ -214,132 +141,44 @@ describe("FeedbackSlideIn", () => {
   });
 });
 
-describe("ReportFeedback slide-in", () => {
-  it("opens from the disclaimer sentinel or after 40s, once per report", () => {
-    const { unmount } = render(<ReportFeedback fingerprint={FP} />);
-    expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
-    expect(observers.length).toBeGreaterThan(0);
-
-    showViaSentinel();
-    expect(
-      screen.getByRole("region", { name: FEEDBACK_REGION_LABEL_ZH }),
-    ).toBeTruthy();
-    expect(localStorage.getItem(`renocheck:fb:company_report:${FP}`)).toBe(
-      "shown",
-    );
-    expect(document.activeElement === document.body || document.activeElement === null).toBe(
-      true,
-    );
-
-    unmount();
-    cleanup();
-    observers.length = 0;
-    localStorage.clear();
-
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+describe("ReportFeedback stays inline", () => {
+  it("does not open a floating card", () => {
+    vi.useFakeTimers();
     render(<ReportFeedback fingerprint={FP} />);
-    slideOutOfView();
+    expect(screen.getByText(FEEDBACK_COMPANY_HEADING_ZH)).toBeTruthy();
     expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
+    expect(document.querySelector("[data-feedback-sentinel]")).toBeNull();
+    expect(screen.queryByRole("button", { name: FEEDBACK_DISMISS_ZH })).toBeNull();
     act(() => {
-      vi.advanceTimersByTime(39_000);
+      vi.advanceTimersByTime(40_000);
     });
     expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(1_000);
-    });
-    expect(
-      screen.getByRole("region", { name: FEEDBACK_REGION_LABEL_ZH }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: FEEDBACK_UP_ZH })).toBeTruthy();
   });
 
-  it("does not open again after shown, dismissed, or submitted", () => {
-    for (const value of ["shown", "dismissed", "submitted"] as const) {
+  it("keeps the inline form when an older slide-in flag is stored", () => {
+    for (const value of ["shown", "dismissed"] as const) {
       localStorage.setItem(`renocheck:fb:company_report:${FP}`, value);
       const view = render(<ReportFeedback fingerprint={FP} />);
-      showViaSentinel();
-      expect(
-        screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH }),
-      ).toBeNull();
+      expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
+      expect(screen.getByRole("button", { name: FEEDBACK_UP_ZH })).toBeTruthy();
       view.unmount();
       cleanup();
-      observers.length = 0;
       localStorage.clear();
     }
   });
 
-  it("pauses the 40s timer while the tab is hidden", () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    let hidden = false;
-    Object.defineProperty(document, "visibilityState", {
-      configurable: true,
-      get: () => (hidden ? "hidden" : "visible"),
-    });
+  it("records an inline vote without a floating card", async () => {
     render(<ReportFeedback fingerprint={FP} />);
-    slideOutOfView();
-    hidden = true;
-    act(() => {
-      vi.advanceTimersByTime(40_000);
-    });
-    expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
-    hidden = false;
-    act(() => {
-      vi.advanceTimersByTime(40_000);
-    });
-    expect(
-      screen.getByRole("region", { name: FEEDBACK_REGION_LABEL_ZH }),
-    ).toBeTruthy();
-  });
-
-  it("writes dismissed for ✕ and 唔使喇 and does not reopen", () => {
-    render(<ReportFeedback fingerprint={FP} />);
-    showViaSentinel();
-    const close = screen.getByRole("button", { name: FEEDBACK_CLOSE_LABEL_ZH });
-    close.focus();
-    fireEvent.click(close);
-    expect(localStorage.getItem(`renocheck:fb:company_report:${FP}`)).toBe(
-      "dismissed",
-    );
-    expect(document.activeElement?.getAttribute("aria-label")).toBe(
-      "呢份報告有冇幫到你？",
-    );
-    expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
-
-    localStorage.clear();
-    cleanup();
-    observers.length = 0;
-    render(<ReportFeedback fingerprint={FP} />);
-    showViaSentinel();
-    fireEvent.click(screen.getByRole("button", { name: FEEDBACK_DISMISS_ZH }));
-    expect(localStorage.getItem(`renocheck:fb:company_report:${FP}`)).toBe(
-      "dismissed",
-    );
-  });
-
-  it("hides the slide-in two seconds after a successful vote", async () => {
-    render(<ReportFeedback fingerprint={FP} />);
-    showViaSentinel();
-    const region = screen.getByRole("region", { name: FEEDBACK_REGION_LABEL_ZH });
-    expect(document.activeElement === document.body || !region.contains(document.activeElement)).toBe(
-      true,
-    );
-    fireEvent.click(within(region).getByRole("button", { name: FEEDBACK_UP_ZH }));
-    fireEvent.click(within(region).getByRole("button", { name: "送出" }));
+    const inline = inlineBox();
+    fireEvent.click(within(inline).getByRole("button", { name: FEEDBACK_UP_ZH }));
+    fireEvent.click(within(inline).getByRole("button", { name: FEEDBACK_SUBMIT_ZH }));
     await waitFor(() => {
-      expect(within(region).getByText(FEEDBACK_THANKS_ZH)).toBeTruthy();
+      expect(within(inline).getByText(FEEDBACK_THANKS_ZH)).toBeTruthy();
     });
     expect(document.activeElement?.textContent).toBe(FEEDBACK_THANKS_ZH);
-    expect(localStorage.getItem(`renocheck:fb:company_report:${FP}`)).toBe(
-      "submitted",
-    );
-    await waitFor(
-      () => {
-        expect(
-          screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH }),
-        ).toBeNull();
-      },
-      { timeout: 3_000 },
-    );
-    expect(screen.getByText(FEEDBACK_THANKS_ZH)).toBeTruthy();
+    expect(localStorage.getItem(`renocheck:fb:company_report:${FP}`)).toBe("submitted");
+    expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
     expect(screen.getByRole("button", { name: FEEDBACK_CHANGE_ZH })).toBeTruthy();
   });
 
@@ -401,41 +240,34 @@ describe("ReportFeedback slide-in", () => {
     }
   });
 
-  it("announces success and failure only on the composer that submitted", async () => {
+  it("announces success and failure on the inline composer only", async () => {
     render(<ReportFeedback fingerprint={FP} />);
-    showViaSentinel();
-    const region = screen.getByRole("region", { name: FEEDBACK_REGION_LABEL_ZH });
-    fireEvent.click(within(region).getByRole("button", { name: FEEDBACK_UP_ZH }));
-    fireEvent.click(within(region).getByRole("button", { name: FEEDBACK_SUBMIT_ZH }));
-    await waitFor(() => {
-      expect(within(region).getByText(FEEDBACK_THANKS_ZH)).toBeTruthy();
-    });
     const inline = inlineBox();
-    expect(within(inline).getByText(FEEDBACK_THANKS_ZH)).toBeTruthy();
-    expect(within(inline).getByRole("button", { name: FEEDBACK_CHANGE_ZH })).toBeTruthy();
-    expect(within(inline).queryByRole("button", { name: FEEDBACK_SUBMIT_ZH })).toBeNull();
+    fireEvent.click(within(inline).getByRole("button", { name: FEEDBACK_UP_ZH }));
+    fireEvent.click(within(inline).getByRole("button", { name: FEEDBACK_SUBMIT_ZH }));
+    await waitFor(() => {
+      expect(within(inline).getByText(FEEDBACK_THANKS_ZH)).toBeTruthy();
+    });
     const thanksLives = [...document.querySelectorAll("[aria-live='polite']")].filter((el) =>
       el.textContent?.includes(FEEDBACK_THANKS_ZH),
     );
     expect(thanksLives).toHaveLength(1);
-    expect(region.contains(thanksLives[0] ?? null)).toBe(true);
+    expect(inline.contains(thanksLives[0] ?? null)).toBe(true);
+    expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
 
     cleanup();
-    observers.length = 0;
     localStorage.clear();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ error: "unavailable" }), { status: 503 })),
     );
     render(<ReportFeedback fingerprint={FP} />);
-    showViaSentinel();
-    const failed = screen.getByRole("region", { name: FEEDBACK_REGION_LABEL_ZH });
+    const failed = inlineBox();
     fireEvent.click(within(failed).getByRole("button", { name: FEEDBACK_UP_ZH }));
     fireEvent.click(within(failed).getByRole("button", { name: FEEDBACK_SUBMIT_ZH }));
     await waitFor(() => {
       expect(within(failed).getByText(FEEDBACK_ERROR_ZH)).toBeTruthy();
     });
-    expect(within(inlineBox()).queryByText(FEEDBACK_ERROR_ZH)).toBeNull();
     const errorLives = [...document.querySelectorAll("[aria-live='polite']")].filter((el) =>
       el.textContent?.includes(FEEDBACK_ERROR_ZH),
     );
@@ -464,7 +296,7 @@ describe("ReportFeedback slide-in", () => {
     );
   });
 
-  it("falls back to sessionStorage when localStorage throws", () => {
+  it("falls back to sessionStorage when localStorage throws", async () => {
     const denied = {
       getItem: () => {
         throw new Error("denied");
@@ -481,12 +313,12 @@ describe("ReportFeedback slide-in", () => {
     };
     vi.stubGlobal("localStorage", denied);
     render(<ReportFeedback fingerprint={FP} />);
-    showViaSentinel();
+    fireEvent.click(screen.getByRole("button", { name: FEEDBACK_UP_ZH }));
+    fireEvent.click(screen.getByRole("button", { name: FEEDBACK_SUBMIT_ZH }));
+    await screen.findByText(FEEDBACK_THANKS_ZH);
     expect(sessionStorage.getItem(`renocheck:fb:company_report:${FP}`)).toBe(
-      "shown",
+      "submitted",
     );
-    expect(
-      screen.getByRole("region", { name: FEEDBACK_REGION_LABEL_ZH }),
-    ).toBeTruthy();
+    expect(screen.queryByRole("region", { name: FEEDBACK_REGION_LABEL_ZH })).toBeNull();
   });
 });

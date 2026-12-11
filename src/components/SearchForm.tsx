@@ -46,7 +46,7 @@ type SearchFormProps = {
 };
 
 const inputBase =
-  "w-full min-h-11 bg-transparent text-foreground placeholder:text-muted-foreground disabled:opacity-60";
+  "w-full min-h-11 min-w-0 bg-transparent text-base text-foreground placeholder:text-muted-foreground disabled:opacity-60";
 
 const inputCard =
   "rounded-lg border border-border bg-background px-3 py-2";
@@ -71,6 +71,19 @@ type MatchPanel =
   | { kind: "picker"; input: string; candidates: PublicMwcCandidate[] }
   | { kind: "too_many"; input: string }
   | { kind: "register_error"; input: string };
+
+export /** Enter confirms an IME candidate. That key must not submit the search. */
+function blockComposingEnter(event: React.KeyboardEvent<HTMLInputElement>) {
+  if (event.key !== "Enter") return;
+  const native = event.nativeEvent;
+  if (native.isComposing || native.keyCode === 229) {
+    event.preventDefault();
+    return;
+  }
+  // One submit. preventDefault stops the browser's second implicit submit.
+  event.preventDefault();
+  event.currentTarget.form?.requestSubmit();
+}
 
 export function SearchForm({ variant = "card", paused = false }: SearchFormProps) {
   const router = useRouter();
@@ -264,17 +277,17 @@ export function SearchForm({ variant = "card", paused = false }: SearchFormProps
     await runReport(body);
   }
 
-  const fieldClass = `${inputBase} ${isLanding ? "text-sm sm:text-[15px]" : "text-base"} ${isLanding ? inputLanding : inputCard}`;
+  const fieldClass = `${inputBase} ${isLanding ? inputLanding : inputCard}`;
   const showDetectHint =
     Boolean(detectLabel && unifiedQuery.trim()) &&
     !notice &&
     !panel &&
     !registerLoading;
-  const submitLabel = loading
+  const landingSubmitLabel = loading
     ? "查閱中"
     : registerLoading
       ? REGISTER_LOADING_LABEL_ZH
-      : "查閱公開資料摘要";
+      : "搜尋";
   const statusClass = `rounded-lg border border-warning/30 bg-warning-foreground px-3 py-2 text-sm text-warning ${
     isLanding ? "mt-4 text-center" : ""
   }`;
@@ -290,37 +303,55 @@ export function SearchForm({ variant = "card", paused = false }: SearchFormProps
     >
       {isLanding ? (
         <div className="space-y-1.5">
-          <div
-            className={`flex items-center gap-3 rounded-full border border-border/80 bg-background px-4 py-1 shadow-[0_1px_6px_rgba(32,33,36,0.16)] transition-shadow hover:shadow-[0_1px_8px_rgba(32,33,36,0.22)] focus-within:shadow-[0_1px_8px_rgba(32,33,36,0.22)] sm:px-5 ${searchFieldFocusRingClass}`}
-          >
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:gap-2">
+            <div
+              className={`flex min-h-12 w-full min-w-0 flex-1 items-center gap-2 rounded-full border border-border/80 bg-background px-3 py-1 shadow-[0_1px_6px_rgba(32,33,36,0.16)] transition-shadow hover:shadow-[0_1px_8px_rgba(32,33,36,0.22)] focus-within:shadow-[0_1px_8px_rgba(32,33,36,0.22)] sm:px-4 ${searchFieldFocusRingClass}`}
+            >
+              <SearchGlyph className="size-5 shrink-0 text-muted-foreground" />
+              <label htmlFor="search-query" className="sr-only">
+                輸入裝修公司名稱、電話或 BR 號碼
+              </label>
+              <input
+                id="search-query"
+                name="q"
+                type="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                value={unifiedQuery}
+                onChange={(e) => {
+                  setUnifiedQuery(e.target.value);
+                  clearGates();
+                }}
+                onKeyDown={blockComposingEnter}
+                disabled={inputsDisabled}
+                aria-describedby={paused ? "service-paused-banner" : undefined}
+                className={`${fieldClass} min-h-12 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden`}
+                maxLength={COMPANY_NAME_MAX_LENGTH}
+                placeholder="輸入裝修公司名稱、電話或 BR 號碼"
+              />
+              {unifiedQuery ? (
+                <button
+                  type="button"
+                  aria-label="清除"
+                  disabled={inputsDisabled}
+                  onClick={() => {
+                    setUnifiedQuery("");
+                    clearGates();
+                    focusQuery();
+                  }}
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-lg leading-none text-muted-foreground hover:text-foreground disabled:opacity-60"
+                >
+                  ×
+                </button>
+              ) : null}
+            </div>
             <button
               type="submit"
               disabled={inputsDisabled}
-              aria-label={submitLabel}
-              className="flex shrink-0 items-center justify-center rounded-full p-1.5 text-muted-foreground hover:text-primary disabled:opacity-60"
+              className="inline-flex min-h-12 w-full shrink-0 items-center justify-center rounded-full bg-primary px-5 text-base font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60 sm:w-auto sm:px-6"
             >
-              <SearchGlyph className="size-5" />
+              {landingSubmitLabel}
             </button>
-            <label htmlFor="search-query" className="sr-only">
-              輸入裝修公司名稱、電話或 BR 號碼
-            </label>
-            <input
-              id="search-query"
-              name="q"
-              type="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              value={unifiedQuery}
-              onChange={(e) => {
-                setUnifiedQuery(e.target.value);
-                clearGates();
-              }}
-              disabled={inputsDisabled}
-              aria-describedby={paused ? "service-paused-banner" : undefined}
-              className={`${fieldClass} min-h-12`}
-              maxLength={COMPANY_NAME_MAX_LENGTH}
-              placeholder="輸入裝修公司名稱、電話或 BR 號碼"
-            />
           </div>
           {showDetectHint && (
             <p className="px-4 text-center text-xs text-muted-foreground">

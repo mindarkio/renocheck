@@ -61,7 +61,7 @@ function installFetch(preview: PreviewBody | "error") {
 
 function typeAndSearch(value: string) {
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
-  fireEvent.click(screen.getByRole("button", { name: "查閱公開資料摘要" }));
+  fireEvent.click(screen.getByRole("button", { name: "搜尋" }));
 }
 
 afterEach(() => {

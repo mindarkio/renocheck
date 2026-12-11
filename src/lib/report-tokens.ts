@@ -1,7 +1,7 @@
 /** Report page typography & spacing (Tailwind only). */
 
 export const reportH1Class =
-  "text-[22px] font-semibold leading-[30px] tracking-tight lg:text-[28px] lg:leading-9";
+  "break-words text-[22px] font-semibold leading-[30px] tracking-tight lg:text-[28px] lg:leading-9";
 
 export const reportH2SectionClass =
   "text-lg font-semibold leading-[26px] text-primary lg:text-xl lg:leading-7";
@@ -28,15 +28,15 @@ export const reportHeroBodyClass =
   "max-w-[40em] text-[15px] leading-[26px] text-primary-foreground/90 lg:text-base lg:leading-7";
 
 export const reportHeroChipClass =
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium lg:text-sm";
+  "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium lg:text-sm";
 
 export const reportCardPaddingClass = "px-5 py-5 lg:px-8 lg:py-8";
 
 export const reportBlockPaddingClass = reportCardPaddingClass;
 
-export const reportSectionStackClass = "space-y-8 lg:space-y-12";
+export const reportSectionStackClass = "space-y-4 lg:space-y-12";
 
-export const reportMajorGroupGapClass = "space-y-10 lg:space-y-16";
+export const reportMajorGroupGapClass = "space-y-4 lg:space-y-16";
 
 export const reportTitleToContentClass = "mt-3 lg:mt-4";
 

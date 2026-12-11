@@ -92,7 +92,7 @@ describe("SiteHeader quote link", () => {
     const link = screen.getByRole("link", { name: ABOUT_NAV_LABEL_ZH });
     expect(link.getAttribute("href")).toBe("/about");
     expect(link.textContent).toBe(ABOUT_NAV_LABEL_ZH);
-    expect(link.className).toContain("min-h-11");
+    expect(link.className).toContain("min-h-12");
     for (const token of STRONG_HEADER_RING) expect(link.className).toContain(token);
     expect(link.className).not.toContain("ring-primary/30");
     expect(link.className).toContain("whitespace-nowrap");
@@ -250,11 +250,11 @@ describe("SiteHeader mobile menu lifecycle (PR #43 review)", () => {
     expect(screen.getByRole("button", { name: "開啟選單" }).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("closes when the viewport reaches the sm breakpoint", () => {
+  it("closes when the viewport reaches the md breakpoint", () => {
     const listeners = new Set<() => void>();
     const mql = {
       matches: false,
-      media: "(min-width: 40rem)",
+      media: "(min-width: 48rem)",
       addEventListener: (_: string, fn: () => void) => listeners.add(fn),
       removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
     };
