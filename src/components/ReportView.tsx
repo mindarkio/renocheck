@@ -7,7 +7,10 @@ import { useEffect, useState } from "react";
 import { sendUsageEvent } from "@/lib/usage-events-client";
 import type { RiskReport } from "@/lib/report-schema";
 import { ReportCard } from "./ReportCard";
-import { ReportMobileSummaryBar } from "./ReportMobileSummaryBar";
+import {
+  ReportMobileSideJump,
+  ReportMobileSummaryBar,
+} from "./ReportMobileSummaryBar";
 import { ReportFeedback } from "./ReportFeedback";
 import { ReportShareButton } from "./ReportShareButton";
 import { ReportSidebarRiskSummary } from "./ReportSidebarRiskSummary";
@@ -94,6 +97,8 @@ export function ReportView({
       <div className={reportPageColumnClass} data-testid="report-layout-container">
         <div className={reportGridClass} data-testid="report-layout-grid">
           <div className={reportMainColumnClass} data-testid="report-main-column">
+          <div className="max-lg:flex max-lg:items-start max-lg:gap-1.5">
+          <div className="min-w-0 flex-1">
         {error && (
           <div
             className={`${reportReadingColumnClass} rounded-xl border border-warning/35 bg-warning-foreground/50 px-4 py-3 text-sm leading-relaxed text-warning`}
@@ -169,6 +174,9 @@ export function ReportView({
             </Link>
           </div>
         )}
+          </div>
+          {report ? <ReportMobileSideJump report={report} /> : null}
+          </div>
           </div>
           {report ? (
             <aside

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ReportMobileSummaryBar } from "./ReportMobileSummaryBar";
+import {
+  ReportMobileSideJump,
+  ReportMobileSummaryBar,
+} from "./ReportMobileSummaryBar";
 import { ReportSidebarToc } from "./ReportSidebarToc";
 import { REPORT_VERSION } from "@/lib/constants";
 import { buildEvaluationStub } from "@/lib/evaluation-stub";
@@ -81,7 +84,7 @@ describe("report jump navigation", () => {
     vi.unstubAllGlobals();
   });
 
-  it("opens 快速跳轉 as a side panel and marks the current section", () => {
+  it("lists sections on the side rail and marks the current one in one tap", () => {
     vi.stubGlobal("IntersectionObserver", ImmediateObserver);
     const identity = document.createElement("h2");
     identity.id = "cr-identity-heading";
@@ -95,37 +98,38 @@ describe("report jump navigation", () => {
       <>
         <div id="report-hero" />
         <ReportMobileSummaryBar report={report()} />
+        <ReportMobileSideJump report={report()} />
       </>,
     );
 
-    const toggle = screen.getByRole("button", { name: /快速跳轉/ });
-    expect(toggle.textContent).toContain("公司身份");
+    expect(screen.queryByRole("button", { name: /快速跳轉/ })).toBeNull();
     expect(screen.queryByRole("dialog", { name: "快速跳轉" })).toBeNull();
 
-    fireEvent.click(toggle);
-    const dialog = screen.getByRole("dialog", { name: "快速跳轉" });
-    expect(dialog.getAttribute("data-testid")).toBe("report-jump-panel");
-    expect(dialog.className).toContain("right-0");
-    expect(dialog.closest("[data-testid='report-mobile-summary']")).toBeNull();
-    const current = dialog.querySelector("[aria-current='location']");
+    const nav = screen.getByRole("navigation", { name: "快速跳轉" });
+    expect(nav.getAttribute("data-testid")).toBe("report-side-jump");
+    expect(nav.className).toContain("lg:hidden");
+    const current = nav.querySelector("[aria-current='location']");
     expect(current?.textContent).toContain("公司身份");
     expect(current?.textContent).toContain("目前");
+    expect(nav.textContent).not.toContain("簽約前準備");
+    expect(nav.textContent).not.toContain("報告範圍");
 
-    fireEvent.click(screen.getByRole("button", { name: "關閉" }));
-    expect(screen.queryByRole("dialog", { name: "快速跳轉" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: /公開判詞紀錄/ }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("marks the current section in the desktop table of contents", () => {
-    const signing = document.createElement("h2");
-    signing.id = "signing-prep-heading";
-    layout(signing, 20);
-    document.body.append(signing);
+    const identity = document.createElement("h2");
+    identity.id = "cr-identity-heading";
+    layout(identity, 20);
+    document.body.append(identity);
 
     render(<ReportSidebarToc report={report()} />);
-    const current = document
-      .querySelector("[data-testid='report-sidebar-toc']")
-      ?.querySelector("[aria-current='location']");
-    expect(current?.textContent).toContain("簽約前準備");
+    const toc = document.querySelector("[data-testid='report-sidebar-toc']");
+    const current = toc?.querySelector("[aria-current='location']");
+    expect(current?.textContent).toContain("公司身份");
     expect(current?.textContent).toContain("目前");
+    expect(toc?.textContent).not.toContain("簽約前準備");
+    expect(toc?.textContent).not.toContain("報告範圍及限制");
   });
 });

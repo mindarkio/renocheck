@@ -94,7 +94,7 @@ export function ReportFeedback({ fingerprint }: { fingerprint: string }) {
   }
 
   return (
-    <div data-feedback-inline="" className="mt-8 w-full sm:mt-10">
+    <div data-feedback-inline="" className="mt-4 w-full">
       <FeedbackInline
         sectionRef={inlineSectionRef}
         rating={rating}

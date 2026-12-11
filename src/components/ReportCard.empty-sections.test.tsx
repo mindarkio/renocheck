@@ -112,10 +112,10 @@ describe("no-data report sections", () => {
     expect(identity.querySelector("svg")).toBeTruthy();
     expect(screen.queryByText(NON_LIMITED_NOTICE_HEADING_ZH)).toBeNull();
 
-    const signing = screen.getByText("簽約前準備").closest("summary");
-    expect(signing?.querySelector("svg")).toBeTruthy();
-    const limits = screen.getByText("報告範圍及限制").closest("summary");
-    expect(limits?.querySelector("svg")).toBeTruthy();
+    expect(screen.queryByText("簽約前準備")).toBeNull();
+    expect(screen.queryByText("報告範圍及限制")).toBeNull();
+    expect(screen.getByRole("link", { name: "準備簽約？查看《簽約前核對清單》→" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "了解報告範圍及限制（8 項）" })).toBeTruthy();
   });
 
   it("keeps a judgment record and a discussion lead expandable", () => {

@@ -16,7 +16,6 @@ import { buildOfficialVerifyLinks } from "@/lib/official-verify-links";
 import {
   DEFAULT_CONTRACT_CHECKLIST_ZH,
   LEGAL_EVENT_SOURCE_LINK_LABEL_ZH,
-  NEXT_STEPS_HEADING_ZH,
   NON_LIMITED_NOTICE_HEADING_ZH,
   REPORT_SCOPE_LIMITS_HEADING_ZH,
   REPORT_TRUST_FORBIDDEN_ZH,
@@ -194,7 +193,7 @@ describe("ReportCard legal lookup degraded", () => {
 });
 
 describe("ReportCard report trust (PR-BC)", () => {
-  it("CR not_found + MWC miss：名冊狀態、報價 CTA、六條簽約提問", () => {
+  it("CR not_found + MWC miss：名冊狀態、報價 CTA、簽約清單連結", () => {
     const { container } = render(<ReportCard report={minimalReport()} />);
     assertClean(container.textContent ?? "");
     expect(screen.queryByRole("alert")).toBeNull();
@@ -210,8 +209,11 @@ describe("ReportCard report trust (PR-BC)", () => {
     expect(container.textContent).toContain(CR_DATA_ATTRIBUTION_ZH);
     const quote = screen.getByRole("link", { name: OFF_REGISTER_QUOTE_CTA_ZH });
     expect(quote.getAttribute("href")).toBe(OFF_REGISTER_QUOTE_HREF);
+    const prep = screen.getByRole("link", { name: "準備簽約？查看《簽約前核對清單》→" });
+    expect(prep.getAttribute("href")).toBe("/checklist");
+    expect(prep.getAttribute("target")).toBeNull();
     for (const q of DEFAULT_CONTRACT_CHECKLIST_ZH) {
-      expect(screen.getByText(q)).toBeTruthy();
+      expect(screen.queryByText(q)).toBeNull();
     }
   });
 
@@ -230,11 +232,7 @@ describe("ReportCard report trust (PR-BC)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByText(MWC_MISS_NOTE_HEADING_ZH)).toBeTruthy();
     expect(screen.getByRole("note", { name: "報告免責" })).toBeTruthy();
-    expect(
-      screen
-        .getAllByRole("note")
-        .some((el) => el.getAttribute("aria-label") !== "報告免責"),
-    ).toBe(true);
+    expect(container.querySelector("#report-limits-heading")).toBeNull();
     expect(container.textContent).toContain(CR_DATA_ATTRIBUTION_ZH);
   });
 
@@ -469,8 +467,9 @@ describe("ReportCard report trust (PR-BC)", () => {
     const { container } = render(<ReportCard report={degradedReport()} />);
     assertClean(container.textContent ?? "");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByText(NEXT_STEPS_HEADING_ZH)).toBeTruthy();
-    expect(screen.getByText(REPORT_SCOPE_LIMITS_HEADING_ZH)).toBeTruthy();
+    expect(screen.getByText("下一步建議")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "準備簽約？查看《簽約前核對清單》→" })).toBeTruthy();
+    expect(screen.queryByText(REPORT_SCOPE_LIMITS_HEADING_ZH)).toBeNull();
   });
 
   it("employment_renovation：案號、類別、裁定與去重後宗數", () => {
@@ -557,12 +556,12 @@ describe("ReportCard report trust (PR-BC)", () => {
     const selfVerify = container.querySelector("[data-testid=self-verify]");
     expect(identity?.textContent).toContain(ICRIS_SELF_SERVICE_NOTE_ZH);
     expect(selfVerify?.textContent).toContain(ORO_SELF_SERVICE_NOTE_ZH);
-    const limitsIdx = container.textContent!.indexOf(
-      REPORT_SCOPE_LIMITS_HEADING_ZH,
-    );
+    const ctaIdx = container.textContent!.indexOf("下一步建議");
     const identityIdx = container.textContent!.indexOf("公司身份（公司註冊處）");
     expect(identityIdx).toBeGreaterThan(-1);
-    expect(limitsIdx).toBeGreaterThan(identityIdx);
+    expect(ctaIdx).toBeGreaterThan(identityIdx);
+    expect(container.querySelector("#report-limits-heading")).toBeNull();
+    expect(container.querySelector("#signing-prep-heading")).toBeNull();
   });
 
   it("身份卡同自行再查嘅 href／form action 對等原先一鍵查證加官方來源", () => {

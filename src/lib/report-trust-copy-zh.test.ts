@@ -87,7 +87,7 @@ describe("report-trust-copy-zh", () => {
       "今次報告未有對照本站判詞庫，冇顯示判詞唔代表冇紀錄。可以用下面『自行再查』嘅官方網站自行查閱。",
     );
     expect(UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH).toBe(
-      "你可以參考下面「簽約前準備」清單。",
+      "你可以參考「簽約前準備」清單。",
     );
     assertClean(
       [

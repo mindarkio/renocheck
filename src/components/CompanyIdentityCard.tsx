@@ -41,16 +41,15 @@ import {
   formatCrCompanyTypeZh,
 } from "@/lib/report-trust-copy-zh";
 import { nonLinkFallbackClasses, safeHttpUrl } from "@/lib/safe-http-url";
+import { surfaceCardClass } from "@/lib/ui-surfaces";
 import {
   reportBodyTextClass,
   reportExternalLinkTouchClass,
   reportH2SectionClass,
-  reportH3CardClass,
   reportMetaTextClass,
 } from "@/lib/report-tokens";
 
-const reportBlockClass =
-  "border-t border-border/60 px-5 py-2 lg:px-8 lg:py-8";
+const ownCardClass = `${surfaceCardClass} max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none lg:px-8 lg:py-8`;
 const reportBodyClass = reportBodyTextClass;
 const reportMetaClass = reportMetaTextClass;
 
@@ -168,9 +167,13 @@ function MwcRegisterDetails({ report }: { report: RiskReport }) {
 
   return (
     <div>
-      <h3 id="mwc-register-heading" className={`max-lg:hidden ${reportH3CardClass}`}>
-        政府名冊
-      </h3>
+      <h2
+        id="mwc-register-heading"
+        className={`flex items-center gap-2 max-lg:hidden ${reportH2SectionClass}`}
+      >
+        <Building2 className="size-5 shrink-0 text-primary" aria-hidden />
+        屋宇署小型工程承建商名冊
+      </h2>
       {mwcHref ? (
         <a
           href={mwcHref}
@@ -249,8 +252,9 @@ export function CompanyIdentityCard({
   const mwc = mobileMwcStatus(report);
 
   return (
+    <>
     <section
-      className={`${reportBlockClass} max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-0${emphasize ? " lg:bg-muted/30" : ""}`}
+      className={`${ownCardClass}${emphasize ? " lg:bg-muted/30" : ""}`}
       aria-labelledby="cr-identity-heading"
     >
       <ReportMobileAccordion
@@ -414,7 +418,9 @@ export function CompanyIdentityCard({
         </ul>
       </div>
       </ReportMobileAccordion>
-      {report.official.details ? (
+    </section>
+    {report.official.details ? (
+      <section className={ownCardClass} aria-labelledby="mwc-register-heading">
         <ReportMobileAccordion
           title="屋宇署名冊"
           status={mwc.label}
@@ -423,7 +429,8 @@ export function CompanyIdentityCard({
         >
           <MwcRegisterDetails report={report} />
         </ReportMobileAccordion>
-      ) : null}
-    </section>
+      </section>
+    ) : null}
+    </>
   );
 }

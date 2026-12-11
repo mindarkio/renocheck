@@ -4,8 +4,6 @@ import {
   CR_LOOKUP_UNAVAILABLE_HEADING_ZH,
   MWC_MISS_NOTE_HEADING_ZH,
   NON_LIMITED_NOTICE_HEADING_ZH,
-  REPORT_SCOPE_LIMITS_HEADING_ZH,
-  SIGNING_PREP_HEADING_ZH,
   UNVERIFIED_COMPANY_REGISTRATION_ALERT_HEADING_ZH,
 } from "@/lib/report-trust-copy-zh";
 import { shouldShowNonLimitedContractorNotice } from "@/lib/non-limited-contractor-notice";
@@ -35,8 +33,6 @@ const REPORT_SECTION_SHORT_LABEL_ZH: Record<string, string> = {
   "highlights-heading": "公開討論",
   "discussion-section": "公開討論",
   "actionable-heading": "簽約建議",
-  "signing-prep-heading": "簽約前準備",
-  "report-limits-heading": "報告範圍",
   "mwc-register-heading": "屋宇署名冊",
 };
 
@@ -143,15 +139,6 @@ export function buildReportTocEntries(report: RiskReport): ReportTocEntry[] {
       label: "簽約防守建議（依本案公開資料）",
     });
   }
-
-  entries.push({
-    id: "signing-prep-heading",
-    label: SIGNING_PREP_HEADING_ZH,
-  });
-  entries.push({
-    id: "report-limits-heading",
-    label: REPORT_SCOPE_LIMITS_HEADING_ZH,
-  });
 
   return entries;
 }

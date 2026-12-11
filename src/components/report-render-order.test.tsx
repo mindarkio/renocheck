@@ -12,8 +12,9 @@ import { riskReportSchema, type RiskReport } from "@/lib/report-schema";
 import { LEGAL_LOOKUP_DEGRADED_SECTION_ZH } from "@/lib/legal-event-display";
 import {
   LEGAL_EVENTS_NOT_COMPARED_ZH,
+  REPORT_LIMITS_CTA_ZH,
   REPORT_SCOPE_LIMITS_BULLETS_ZH,
-  REPORT_SCOPE_LIMITS_HEADING_ZH,
+  REPORT_SIGNING_PREP_CTA_ZH,
   SELF_VERIFY_HEADING_ZH,
   SIGNING_PREP_HEADING_ZH,
   THIRD_PARTY_REDACTION_NOTICE_ZH,
@@ -46,9 +47,7 @@ const MINGFU_HEADING_ORDER = [
   "mwc-register-heading",
   "legal-events-heading",
   "self-verify-heading",
-  "signing-prep-heading",
-  "next-steps-heading",
-  "report-limits-heading",
+  "report-next-suggestion-heading",
 ];
 
 const FIXTURE_IDS = [
@@ -82,9 +81,7 @@ describe("ReportCard section render order", () => {
         "self-verify-heading",
         "highlights-heading",
         "actionable-heading",
-        "signing-prep-heading",
-        "next-steps-heading",
-        "report-limits-heading",
+        "report-next-suggestion-heading",
       ],
     ],
     [
@@ -95,9 +92,7 @@ describe("ReportCard section render order", () => {
         "mwc-register-heading",
         "legal-events-heading",
         "self-verify-heading",
-        "signing-prep-heading",
-        "next-steps-heading",
-        "report-limits-heading",
+        "report-next-suggestion-heading",
       ],
     ],
     [
@@ -107,9 +102,7 @@ describe("ReportCard section render order", () => {
         "cr-identity-heading",
         "legal-events-heading",
         "self-verify-heading",
-        "signing-prep-heading",
-        "next-steps-heading",
-        "report-limits-heading",
+        "report-next-suggestion-heading",
       ],
     ],
   ] as const)("%s heading 次序", (fp, order) => {
@@ -177,8 +170,8 @@ describe("ReportCard section render order", () => {
       toc.indexOf("highlights-heading"),
     );
     const labels = buildReportTocEntries(report).map((entry) => entry.label);
-    expect(labels).toContain(SIGNING_PREP_HEADING_ZH);
-    expect(labels).toContain(REPORT_SCOPE_LIMITS_HEADING_ZH);
+    expect(labels).not.toContain(SIGNING_PREP_HEADING_ZH);
+    expect(labels.join("\n")).not.toContain("報告範圍及限制");
     expect(labels.join("\n")).not.toMatch(
       /官方來源|呢份報告查唔到乜|下一步點做|通用簽約提問/,
     );
@@ -199,36 +192,17 @@ describe("ReportCard section render order", () => {
     expect(header?.textContent).not.toContain("名冊摘錄截至");
     expect(header?.textContent).not.toContain("公司註冊處有紀錄");
     expect(header?.textContent).not.toContain(THIRD_PARTY_REDACTION_NOTICE_ZH);
-
-    const limits = container
-      .querySelector("#report-limits-heading")
-      ?.closest("details");
-    expect(limits?.open).toBe(false);
-    expect(limits?.textContent).toContain(
-      `${REPORT_SCOPE_LIMITS_BULLETS_ZH.length} 項`,
-    );
+    expect(container.textContent).not.toContain(THIRD_PARTY_REDACTION_NOTICE_ZH);
     expect(REPORT_SCOPE_LIMITS_BULLETS_ZH).toHaveLength(8);
-    expect(limits?.textContent).toContain(THIRD_PARTY_REDACTION_NOTICE_ZH);
-    const bullets = [...(limits?.querySelectorAll("li") ?? [])];
-    expect(bullets).toHaveLength(8);
-    expect(
-      bullets.some((li) =>
-        li.textContent?.includes(THIRD_PARTY_REDACTION_NOTICE_ZH),
-      ),
-    ).toBe(false);
+    expect(container.querySelector("#signing-prep-heading")).toBeNull();
+    expect(container.querySelector("#report-limits-heading")).toBeNull();
+    expect(container.textContent).toContain(REPORT_SIGNING_PREP_CTA_ZH);
+    expect(container.textContent).toContain(REPORT_LIMITS_CTA_ZH);
+    const prep = container.querySelector("a[href='/checklist']");
+    const limits = container.querySelector("a[href='/limitations']");
+    expect(prep?.getAttribute("target")).toBeNull();
+    expect(limits?.getAttribute("target")).toBeNull();
     expect(container.textContent).not.toContain("想睇吓有冇小額錢債審裁處");
-
-    const prep = container
-      .querySelector("#signing-prep-heading")
-      ?.closest("details");
-    expect(prep?.open).toBe(false);
-    for (const details of [limits, prep]) {
-      expect(details?.className).toContain("group");
-      const chevron = [...(details?.querySelectorAll("summary svg") ?? [])].find(
-        (svg) => svg.getAttribute("class")?.includes("group-open:rotate-180"),
-      );
-      expect(chevron?.getAttribute("aria-hidden")).toBe("true");
-    }
   });
 
   it("判詞四態都渲染自行再查", () => {
