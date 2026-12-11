@@ -38,6 +38,7 @@ import {
   CR_LOOKUP_UNAVAILABLE_HEADING_ZH,
   crBrNoCompareNoteZh,
   crHintIncorporationUnderOneYearZh,
+  formatCrCompanyTypeZh,
 } from "@/lib/report-trust-copy-zh";
 import { nonLinkFallbackClasses, safeHttpUrl } from "@/lib/safe-http-url";
 import {
@@ -118,7 +119,7 @@ function IdentityLink({
   onClick?: () => void;
 }) {
   const safe = safeHttpUrl(href);
-  const classes = `inline-flex min-h-11 items-center font-medium text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`;
+  const classes = `inline-flex min-h-11 min-w-0 max-w-[calc(100%-4rem)] items-center font-medium text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`;
   if (!safe) {
     return (
       <span
@@ -249,7 +250,7 @@ export function CompanyIdentityCard({
 
   return (
     <section
-      className={`${reportBlockClass} max-lg:space-y-4 max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-0${emphasize ? " lg:bg-muted/30" : ""}`}
+      className={`${reportBlockClass} max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-0${emphasize ? " lg:bg-muted/30" : ""}`}
       aria-labelledby="cr-identity-heading"
     >
       <ReportMobileAccordion
@@ -310,7 +311,9 @@ export function CompanyIdentityCard({
                   <dt className={identityDtClass}>
                     {CR_IDENTITY_FIELD_LABELS_ZH.companyType}
                   </dt>
-                  <dd className={identityDdClass}>{crBody.companyType}</dd>
+                  <dd className={identityDdClass}>
+                    {formatCrCompanyTypeZh(crBody.companyType)}
+                  </dd>
                 </div>
               ) : null}
               {crBody.incorporationDate ? (
@@ -328,9 +331,13 @@ export function CompanyIdentityCard({
             </dl>
             <p className="text-xs leading-[18px] text-muted-foreground">
               <CrSourceAttribution retrievedAt={crBody.retrievedAt} />
-              <span> {CR_DATA_ATTRIBUTION_ZH}</span>
+              <span>
+                {" "}
+                {CR_DATA_ATTRIBUTION_ZH}
+                {crBody.brNo?.trim() ? "，" : ""}
+              </span>
               {crBody.brNo?.trim() ? (
-                <span> {crBrNoCompareNoteZh(crBody.brNo)}</span>
+                <span>{crBrNoCompareNoteZh(crBody.brNo)}</span>
               ) : null}
             </p>
             {showIncorporationHint && crBody.incorporationDate ? (
@@ -393,7 +400,7 @@ export function CompanyIdentityCard({
           className="list-none space-y-1 p-0"
         >
           {identityLinks.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} className="flex flex-wrap items-center gap-1.5">
               <IdentityLink href={item.url} onClick={onOfficialLinkClick}>
                 {item.labelZh}
               </IdentityLink>

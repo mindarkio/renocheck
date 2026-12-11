@@ -90,6 +90,66 @@ describe("shouldShowNonLimitedContractorNotice", () => {
     ).toBe(false);
   });
 
+  it("hides when Companies Registry matched a limited company", () => {
+    expect(
+      shouldShowNonLimitedContractorNotice(
+        reportWithLabel("合成設計", {
+          mwcMatched: false,
+          companiesRegistry: {
+            lookupStatus: "ok",
+            matched: true,
+            nameZh: "合成設計有限公司",
+            nameEn: "SYNTH DESIGN LIMITED",
+            companyType: "Private company limited by shares",
+            retrievedAt: "2026-10-18T12:00:00.000Z",
+            hints: [],
+            icrisHomeUrl: "https://www.icris.cr.gov.hk/",
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("hides when the matched company type is private limited by shares", () => {
+    expect(
+      shouldShowNonLimitedContractorNotice(
+        reportWithLabel("合成設計", {
+          mwcMatched: false,
+          companiesRegistry: {
+            lookupStatus: "ok",
+            matched: true,
+            nameZh: "合成設計",
+            nameEn: "SYNTH DESIGN",
+            companyType: "Private company limited by shares",
+            retrievedAt: "2026-10-18T12:00:00.000Z",
+            hints: [],
+            icrisHomeUrl: "https://www.icris.cr.gov.hk/",
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("still shows when the matched registry name is not a limited company", () => {
+    expect(
+      shouldShowNonLimitedContractorNotice(
+        reportWithLabel("合成裝修工程", {
+          mwcMatched: false,
+          companiesRegistry: {
+            lookupStatus: "ok",
+            matched: true,
+            nameZh: "合成裝修工程",
+            nameEn: "SYNTH WORKS",
+            companyType: "Sole proprietorship",
+            retrievedAt: "2026-10-18T12:00:00.000Z",
+            hints: [],
+            icrisHomeUrl: "https://www.icris.cr.gov.hk/",
+          },
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it("uses official company name when MWC matched", () => {
     expect(
       shouldShowNonLimitedContractorNotice(

@@ -148,7 +148,10 @@ describe("CompanyIdentityCard", () => {
     expect(container.textContent).toContain("C1111111");
     expect(container.textContent).toContain("合成測試有限公司");
     expect(container.textContent).toContain("SYNTHETIC TEST LIMITED");
-    expect(container.textContent).toContain("Private company limited by shares");
+    expect(container.textContent).toContain(
+      "私人股份有限公司（Private company limited by shares）",
+    );
+    expect(container.textContent).toContain(`${CR_DATA_ATTRIBUTION_ZH}，`);
     expect(container.textContent).toContain("2010-01-02");
     expect(screen.getByText(COPY_COMPANY_NAME_BUTTON_ZH)).toBeTruthy();
     expect(container.textContent).toContain(CR_IDENTITY_SOURCE_LABEL_ZH);

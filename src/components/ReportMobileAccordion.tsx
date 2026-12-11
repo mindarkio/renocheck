@@ -37,21 +37,27 @@ export function ReportDisclosureChevron({
  *
  * `defaultOpen={false}` stays closed below md (768px). At md and wider the
  * section starts open; a tap below lg can still collapse it.
+ *
+ * `collapsible={false}` is a static title and status on small screens: no
+ * chevron, and the body stays closed. No-data sections use this.
  */
 export function ReportMobileAccordion({
   title,
   status,
   defaultOpen,
   listenIds,
+  collapsible = true,
   children,
 }: {
   title: string;
   status: string;
   defaultOpen: boolean;
   listenIds: readonly string[];
+  collapsible?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(() => {
+    if (!collapsible) return false;
     if (defaultOpen) return true;
     // Report content mounts on the client, after the report fetch, so the
     // first render can read the viewport without a hydration mismatch.
@@ -60,41 +66,54 @@ export function ReportMobileAccordion({
   });
   const panelId = useId();
   const rootId = listenIds[0] ? `${listenIds[0]}-section` : panelId;
+  const expanded = collapsible && open;
 
   useEffect(() => {
     function onOpen(event: Event) {
       const id = (event as CustomEvent<string>).detail;
       if (!listenIds.includes(id)) return;
-      setOpen(true);
+      if (collapsible) setOpen(true);
       window.requestAnimationFrame(() => scrollToReportSection(rootId));
     }
     window.addEventListener(REPORT_SECTION_EVENT, onOpen);
     return () => window.removeEventListener(REPORT_SECTION_EVENT, onOpen);
-  }, [listenIds, rootId]);
+  }, [collapsible, listenIds, rootId]);
 
   return (
     <div
       id={rootId}
-      className="max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-4 lg:contents"
+      data-static-section={collapsible ? undefined : "true"}
+      className="scroll-mt-14 max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-4 lg:contents"
     >
-      <button
-        type="button"
-        className="flex min-h-12 w-full items-center justify-between gap-3 text-left lg:hidden"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span className="min-w-0">
+      {collapsible ? (
+        <button
+          type="button"
+          className="flex min-h-12 w-full items-center justify-between gap-3 text-left lg:hidden"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span className="min-w-0">
+            <span className="block text-[15px] font-semibold leading-snug text-foreground">
+              {title}
+            </span>
+            <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
+              {status}
+            </span>
+          </span>
+          <ReportDisclosureChevron open={open} />
+        </button>
+      ) : (
+        <div className="min-h-12 w-full text-left lg:hidden">
           <span className="block text-[15px] font-semibold leading-snug text-foreground">
             {title}
           </span>
           <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
             {status}
           </span>
-        </span>
-        <ReportDisclosureChevron open={open} />
-      </button>
-      <div id={panelId} className={open ? undefined : "max-lg:hidden"}>
+        </div>
+      )}
+      <div id={panelId} className={expanded ? undefined : "max-lg:hidden"}>
         {children}
       </div>
     </div>

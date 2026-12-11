@@ -311,6 +311,17 @@ export const CR_IDENTITY_FIELD_LABELS_ZH = {
   incorporationDate: "成立日期",
   registeredOfficeAddress: "註冊辦事處地址",
 } as const;
+
+const CR_PRIVATE_LIMITED_BY_SHARES_EN = "Private company limited by shares";
+
+/** Registry English company type, with the HK Chinese label when we know it. */
+export function formatCrCompanyTypeZh(companyType: string): string {
+  const trimmed = companyType.trim();
+  if (trimmed.toLowerCase() === CR_PRIVATE_LIMITED_BY_SHARES_EN.toLowerCase()) {
+    return `私人股份有限公司（${CR_PRIVATE_LIMITED_BY_SHARES_EN}）`;
+  }
+  return trimmed;
+}
 export const CR_IDENTITY_AMBIGUOUS_ZH =
   "公司註冊處開放數據有多於一間名稱相近的公司，本報告未能確定是哪一間，故不顯示公司資料。請以商業登記號碼再次查詢。";
 export const CR_IDENTITY_NOT_FOUND_ZH =
@@ -385,6 +396,7 @@ export function collectReportTrustCopyStrings(): string[] {
     CR_IDENTITY_CARD_HEADING_ZH,
     CR_IDENTITY_SOURCE_LABEL_ZH,
     ...Object.values(CR_IDENTITY_FIELD_LABELS_ZH),
+    formatCrCompanyTypeZh("Private company limited by shares"),
     CR_IDENTITY_AMBIGUOUS_ZH,
     CR_IDENTITY_NOT_FOUND_ZH,
     CR_IDENTITY_INCONCLUSIVE_ZH,
