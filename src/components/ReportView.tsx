@@ -89,7 +89,7 @@ export function ReportView({
   }, [fingerprint]);
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col pb-12 pt-5 sm:pb-16 sm:pt-7">
+    <main className="flex min-h-0 flex-1 flex-col bg-muted pb-12 pt-5 sm:pb-16 sm:pt-7 lg:bg-transparent">
       <div className={siteLayoutGutterClass}>
       <div className={reportPageColumnClass} data-testid="report-layout-container">
         <div className={reportGridClass} data-testid="report-layout-grid">

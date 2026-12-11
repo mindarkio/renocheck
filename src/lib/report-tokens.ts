@@ -34,9 +34,9 @@ export const reportCardPaddingClass = "px-5 py-5 lg:px-8 lg:py-8";
 
 export const reportBlockPaddingClass = reportCardPaddingClass;
 
-export const reportSectionStackClass = "space-y-8 lg:space-y-12";
+export const reportSectionStackClass = "space-y-4 lg:space-y-12";
 
-export const reportMajorGroupGapClass = "space-y-10 lg:space-y-16";
+export const reportMajorGroupGapClass = "space-y-4 lg:space-y-16";
 
 export const reportTitleToContentClass = "mt-3 lg:mt-4";
 

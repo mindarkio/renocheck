@@ -4,7 +4,7 @@ import { describe, expect, it, afterEach, vi } from "vitest";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ReportCard } from "./ReportCard";
 import { REPORT_VERSION } from "@/lib/constants";
 import { safeHttpUrl } from "@/lib/safe-http-url";
@@ -184,7 +184,7 @@ describe("ReportCard legal lookup degraded", () => {
   it("shows 中性 in hero and hides 未見負面摘要 footer", () => {
     const report = degradedReport();
     render(<ReportCard report={report} />);
-    expect(screen.getByText("中性", { selector: "p" })).toBeTruthy();
+    expect(screen.getAllByText("中性", { selector: "p" }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/「未見負面摘要」僅表示/)).toBeNull();
     expect(screen.getByText(LEGAL_LOOKUP_DEGRADED_SECTION_ZH)).toBeTruthy();
     expect(
@@ -753,12 +753,13 @@ describe("ReportCard report trust (PR-BC)", () => {
     );
     const header = container.querySelector("header");
     assertClean(header?.textContent ?? "");
-    expect(screen.getByText("公開討論：未檢出")).toBeTruthy();
-    expect(screen.getByText("公開判詞 · 1 宗")).toBeTruthy();
+    const hero = within(container.querySelector("header") as HTMLElement);
+    expect(hero.getByText("公開討論：未檢出")).toBeTruthy();
+    expect(hero.getByText("公開判詞 · 1 宗")).toBeTruthy();
     expect(container.textContent).not.toContain("近期糾紛提及");
-    const legalChip = screen.getByText("公開判詞 · 1 宗").closest("span");
+    const legalChip = hero.getByText("公開判詞 · 1 宗").closest("span");
     expect(legalChip?.className).toContain("amber");
-    const forumChip = screen.getByText("公開討論：未檢出").closest("span");
+    const forumChip = hero.getByText("公開討論：未檢出").closest("span");
     expect(forumChip?.className).not.toContain("amber");
   });
 
@@ -777,8 +778,9 @@ describe("ReportCard report trust (PR-BC)", () => {
     );
     const header = container.querySelector("header");
     assertClean(header?.textContent ?? "");
-    const forum = screen.getByText("公開討論：未檢出").closest("span");
-    const legal = screen.getByText("判詞庫未對照").closest("span");
+    const quietHero = within(container.querySelector("header") as HTMLElement);
+    const forum = quietHero.getByText("公開討論：未檢出").closest("span");
+    const legal = quietHero.getByText("判詞庫未對照").closest("span");
     expect(forum?.className).not.toContain("amber");
     expect(legal?.className).not.toContain("amber");
   });
@@ -822,10 +824,11 @@ describe("ReportCard report trust (PR-BC)", () => {
     );
     const header = container.querySelector("header");
     assertClean(header?.textContent ?? "");
-    expect(screen.getByText("近期糾紛提及 · 1 則").closest("span")?.className).toContain(
+    const forumHero = within(container.querySelector("header") as HTMLElement);
+    expect(forumHero.getByText("近期糾紛提及 · 1 則").closest("span")?.className).toContain(
       "amber",
     );
-    expect(screen.getByText("判詞庫未對照").closest("span")?.className).not.toContain(
+    expect(forumHero.getByText("判詞庫未對照").closest("span")?.className).not.toContain(
       "amber",
     );
   });
@@ -883,10 +886,11 @@ describe("ReportCard report trust (PR-BC)", () => {
     );
     const header = container.querySelector("header");
     assertClean(header?.textContent ?? "");
-    expect(screen.getByText("近期糾紛提及 · 1 則").closest("span")?.className).toContain(
+    const bothHero = within(header as HTMLElement);
+    expect(bothHero.getByText("近期糾紛提及 · 1 則").closest("span")?.className).toContain(
       "amber",
     );
-    expect(screen.getByText("公開判詞 · 1 宗").closest("span")?.className).toContain(
+    expect(bothHero.getByText("公開判詞 · 1 宗").closest("span")?.className).toContain(
       "amber",
     );
   });

@@ -83,7 +83,6 @@ import {
   reportH1Class,
   reportH2SectionClass,
   reportH3CardClass,
-  reportHeroBodyClass,
   reportHeroChipClass,
   reportHeroMetaClass,
   reportHighlightGridClass,
@@ -107,7 +106,14 @@ import {
   riskBandRationaleLineZh,
 } from "@/lib/report-risk-band-rationale";
 import { PublicEvidenceList } from "./PublicEvidenceList";
+import { ReportMobileAccordion } from "./ReportMobileAccordion";
+import { ReportMobileStatusGrid } from "./ReportMobileStatusGrid";
 import { RiskBandMeter } from "./RiskBandMeter";
+import {
+  mobileForumStatus,
+  mobileLegalStatus,
+  mobileMwcStatus,
+} from "@/lib/report-mobile-status";
 import { BOUND_NO_HIGHLIGHT_SUMMARY } from "@/lib/risk-report-calibration-v2";
 
 function confidenceLabelZh(confidence: RiskReport["confidence"]): string {
@@ -510,38 +516,46 @@ export function ReportCard({
   return (
     <div className={`${reportMajorGroupGapClass} text-left`}>
     <div className={`${reportReadingColumnClass} ${reportSectionStackClass}`}>
-    <article className={`${reportShellClass} overflow-hidden`}>
+    <article className={`${reportShellClass} overflow-hidden max-lg:space-y-4 max-lg:overflow-visible max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none`}>
       <header
         id="report-hero"
-        className={`bg-primary px-5 py-5 text-primary-foreground sm:px-6 sm:py-6 ${focusOnPrimaryClass}`}
+        className={`max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-4 max-lg:text-foreground lg:bg-primary lg:px-6 lg:py-6 lg:text-primary-foreground ${focusOnPrimaryClass}`}
       >
-        <p className={`${reportHeroMetaClass} font-medium`}>
+        <p className={`${reportHeroMetaClass} font-medium max-lg:hidden`}>
           查證對象
         </p>
         <h1 className={`mt-0.5 ${reportH1Class}`}>
           {report.entity.displayName}
         </h1>
         {scopeLine ? (
-          <div className="mt-3">
+          <div className="mt-3 max-lg:hidden">
             <h2 className={`font-semibold ${reportHeroMetaClass}`}>{scopeLine.heading}</h2>
             <p className={`mt-1 ${reportHeroMetaClass}`}>{scopeLine.line}</p>
           </div>
         ) : null}
 
-        <div className="mt-4 border-t border-primary-foreground/15 pt-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-primary-foreground">
+        <div className="mt-4 border-t border-primary-foreground/15 pt-4 max-lg:mt-3 max-lg:border-0 max-lg:pt-0">
+          <p className="flex items-center gap-2 text-sm font-semibold text-primary max-lg:text-foreground lg:text-primary-foreground">
             <Gauge className="size-4 shrink-0" aria-hidden />
             風險參考分檔
           </p>
           <p
-            className={`mt-2 break-words ${reportRiskBandDisplayClass} ${riskBandMeterActiveLabelClass(headerRiskBandZh, true)}`}
+            className={`mt-2 break-words lg:hidden ${reportRiskBandDisplayClass} ${riskBandMeterActiveLabelClass(headerRiskBandZh, false)}`}
           >
             {headerBandLabel}
           </p>
-          <RiskBandMeter
-            bandZh={headerRiskBandZh}
-            emphasized
-          />
+          {" "}
+          <p
+            className={`mt-2 hidden break-words lg:block ${reportRiskBandDisplayClass} ${riskBandMeterActiveLabelClass(headerRiskBandZh, true)}`}
+          >
+            {headerBandLabel}
+          </p>
+          <div className="lg:hidden">
+            <RiskBandMeter bandZh={headerRiskBandZh} onPrimary={false} emphasized />
+          </div>
+          <div className="hidden lg:block">
+            <RiskBandMeter bandZh={headerRiskBandZh} emphasized />
+          </div>
           {ratedDisputeN > 0 &&
           (headerRiskBandZh === "風險偏高" || headerRiskBandZh === "風險中等") ? (
             <p className="mt-2 text-xs leading-snug text-primary-foreground/85 sm:text-sm">
@@ -553,7 +567,7 @@ export function ReportCard({
               </a>
             </p>
           ) : null}
-          <p className={`mt-3 flex items-start gap-2 ${reportHeroMetaClass}`}>
+          <p className={`mt-3 hidden items-start gap-2 lg:flex ${reportHeroMetaClass}`}>
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
               置信度{confidenceLabelZh(report.evaluation.confidence)} ·
@@ -563,7 +577,7 @@ export function ReportCard({
         </div>
 
         <div
-          className="mt-4 flex min-w-0 flex-wrap gap-2 border-t border-primary-foreground/15 pt-4"
+          className="mt-4 flex min-w-0 flex-wrap gap-2 border-t border-primary-foreground/15 pt-4 max-lg:hidden"
           aria-label="官方資質與糾紛及投訴歷史"
         >
             {mwcRegistryHref ? (
@@ -598,12 +612,18 @@ export function ReportCard({
               </span>
             ) : null}
         </div>
-        <p className={`mt-3 ${reportHeroBodyClass}`}>
+        <p
+          className={`mt-3 text-[15px] leading-relaxed text-foreground lg:max-w-[40em] lg:text-primary-foreground/90 lg:leading-[26px] lg:text-base lg:leading-7`}
+        >
           {heroSummary}
+        </p>
+        <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground lg:hidden">
+          置信度{confidenceLabelZh(report.evaluation.confidence)} ·
+          公開資料摘要，非信貸報告或聘用建議
         </p>
         {showSaturationNote ? (
             <p
-              className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200/50 bg-amber-50/95 px-3 py-2.5 text-sm leading-[1.65] text-amber-950"
+              className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200/50 bg-amber-50/95 px-3 py-2.5 text-sm leading-[1.65] text-amber-950 max-lg:hidden"
               role="status"
             >
               <Info className="mt-0.5 size-4 shrink-0 text-amber-800" aria-hidden />
@@ -611,20 +631,42 @@ export function ReportCard({
             </p>
           ) : null}
           {showThemes ? (
-            <p className={`mt-3 ${reportHeroMetaClass}`}>
+            <p className={`mt-3 max-lg:hidden ${reportHeroMetaClass}`}>
               <span className="font-medium text-primary-foreground/90">主題：</span>
               {report.signals.themes.join("、")}
             </p>
           ) : null}
 
-        <p className={`mt-4 border-t border-primary-foreground/15 pt-3 ${reportHeroMetaClass}`}>
+        <p className={`mt-4 border-t border-primary-foreground/15 pt-3 max-lg:hidden ${reportHeroMetaClass}`}>
           生成時間{" "}
           <time className="tabular-nums" dateTime={report.generatedAt}>
             {formatReportGeneratedAtHkt(report.generatedAt)}
           </time>
         </p>
       </header>
+      <ReportMobileStatusGrid report={report} />
 
+      {showCrRegistrationAlert ||
+      showOffRegister ||
+      showMwcMissNote ||
+      showMwcMissFallbackNote ||
+      showNonLimitedNotice ? (
+        <ReportMobileAccordion
+          title="屋宇署名冊"
+          status={mobileMwcStatus(report).label}
+          defaultOpen={
+            showCrRegistrationAlert ||
+            showMwcMissNote ||
+            mobileMwcStatus(report).open
+          }
+          listenIds={[
+            "unverified-registration-heading",
+            "off-register-heading",
+            "mwc-miss-note-heading",
+            "mwc-miss-fallback-heading",
+            "non-limited-notice-heading",
+          ]}
+        >
       {showCrRegistrationAlert ? (
         <div
           className="rounded-none border-t border-amber-300/80 bg-amber-50 px-4 py-4 text-amber-950 sm:px-5 sm:py-5"
@@ -743,6 +785,8 @@ export function ReportCard({
           </div>
         </ReportBlock>
       ) : null}
+        </ReportMobileAccordion>
+      ) : null}
 
       <CompanyIdentityCard
         report={report}
@@ -752,6 +796,12 @@ export function ReportCard({
     </article>
     </div>
 
+    <ReportMobileAccordion
+      title="公開判詞"
+      status={mobileLegalStatus(report).label}
+      defaultOpen={mobileLegalStatus(report).open}
+      listenIds={["legal-events-heading", "self-verify-heading"]}
+    >
     <div data-testid="legal-events-panel" className={legalEventsPanelClass}>
       <div className={`${reportShellClass} overflow-hidden`}>
         {legalEvents.length > 0 ? (
@@ -771,7 +821,7 @@ export function ReportCard({
           >
             <h2
               id="legal-events-heading"
-              className={`flex items-center gap-2 ${reportH2SectionClass}`}
+              className={`flex items-center gap-2 max-lg:hidden ${reportH2SectionClass}`}
             >
               <FileText className="size-5 shrink-0 text-primary" aria-hidden />
               公開判詞紀錄
@@ -787,10 +837,22 @@ export function ReportCard({
         )}
       </div>
     </div>
+    </ReportMobileAccordion>
 
     <div className={`${reportReadingColumnClass} ${reportSectionStackClass}`}>
+    <ReportMobileAccordion
+      title="公開討論"
+      status={mobileForumStatus(report).label}
+      defaultOpen={mobileForumStatus(report).open}
+      listenIds={[
+        "highlights-heading",
+        "retrieval-evidence-heading",
+        "discussion-section",
+      ]}
+    >
+    <div id="discussion-section">
     {evidenceCount > 0 ? (
-      <article className={`${reportShellClass} overflow-hidden`}>
+      <article className={`${reportShellClass} overflow-hidden max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none`}>
         {afterLegalEventsBody()}
       </article>
     ) : null}
@@ -803,7 +865,7 @@ export function ReportCard({
       >
         <h2
           id="highlights-heading"
-          className={`${reportSectionTitleClass} flex items-center gap-2 px-1 sm:px-0`}
+          className={`${reportSectionTitleClass} flex items-center gap-2 px-1 max-lg:hidden sm:px-0`}
         >
           <MessageSquare className="size-[1.125rem] shrink-0 text-primary/75" aria-hidden />
           公開討論摘要（{report.signals.discussionCount} 則）
@@ -888,6 +950,13 @@ export function ReportCard({
         </p>
       </div>
     )}
+    {highlights.length === 0 && evidenceCount === 0 ? (
+      <p className="text-[13px] leading-relaxed text-muted-foreground lg:hidden">
+        未有對應紀錄
+      </p>
+    ) : null}
+    </div>
+    </ReportMobileAccordion>
 
     {actionable.length > 0 ? (
       <details

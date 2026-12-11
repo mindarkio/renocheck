@@ -200,7 +200,7 @@ export function LegalEventsTable({
     >
       <h2
         id="legal-events-heading"
-        className={`flex items-center gap-2 ${reportH2SectionClass}`}
+        className={`flex items-center gap-2 max-lg:hidden ${reportH2SectionClass}`}
       >
         <FileText className="size-5 shrink-0 text-primary" aria-hidden />
         {`公開判詞紀錄（${events.length} 宗）`}

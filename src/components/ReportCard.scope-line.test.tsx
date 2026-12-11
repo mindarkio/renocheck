@@ -167,7 +167,7 @@ describe("ReportCard verification scope", () => {
         })}
       />,
     );
-    expect(screen.getByText("政府名冊有登記")).toBeTruthy();
+    expect(screen.getAllByText("政府名冊有登記").length).toBeGreaterThan(0);
     expect(screen.queryByText("政府名冊需再核實")).toBeNull();
     unmount();
     render(
@@ -180,6 +180,6 @@ describe("ReportCard verification scope", () => {
         })}
       />,
     );
-    expect(screen.getByText("政府名冊需再核實")).toBeTruthy();
+    expect(screen.getAllByText("政府名冊需再核實").length).toBeGreaterThan(0);
   });
 });
