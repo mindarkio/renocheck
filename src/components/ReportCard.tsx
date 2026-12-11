@@ -519,7 +519,7 @@ export function ReportCard({
   return (
     <div className={`${reportMajorGroupGapClass} text-left`}>
     <div className={`${reportReadingColumnClass} ${reportSectionStackClass}`}>
-    <article className={`${reportShellClass} overflow-hidden max-lg:space-y-4 max-lg:overflow-visible max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none`}>
+    <article className={`${reportShellClass} overflow-hidden max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:overflow-visible max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none`}>
       <header
         id="report-hero"
         className={`max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-4 max-lg:text-foreground lg:bg-primary lg:px-6 lg:py-6 lg:text-primary-foreground ${focusOnPrimaryClass}`}
@@ -663,6 +663,7 @@ export function ReportCard({
             showMwcMissNote ||
             mobileMwcStatus(report).open
           }
+          collapsible={mobileMwcStatus(report).open}
           listenIds={[
             "unverified-registration-heading",
             "off-register-heading",
@@ -804,6 +805,7 @@ export function ReportCard({
       title="公開判詞"
       status={mobileLegalStatus(report).label}
       defaultOpen={mobileLegalStatus(report).open}
+      collapsible={legalEvents.length > 0}
       listenIds={["legal-events-heading", "self-verify-heading"]}
     >
     <div data-testid="legal-events-panel" className={legalEventsPanelClass}>
@@ -848,6 +850,7 @@ export function ReportCard({
       title="公開討論"
       status={mobileForumStatus(report).label}
       defaultOpen={mobileForumStatus(report).open}
+      collapsible={highlights.length > 0 || evidenceCount > 0}
       listenIds={[
         "highlights-heading",
         "retrieval-evidence-heading",

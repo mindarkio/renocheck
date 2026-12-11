@@ -19,6 +19,31 @@ import type { RiskReport } from "@/lib/report-schema";
 
 export type ReportTocEntry = { id: string; label: string };
 
+/** Short name for the sticky jump control. Full labels stay in the menu. */
+const REPORT_SECTION_SHORT_LABEL_ZH: Record<string, string> = {
+  "unverified-registration-heading": "註冊紀錄",
+  "off-register-heading": "屋宇署名冊",
+  "mwc-miss-note-heading": "屋宇署名冊",
+  "mwc-miss-fallback-heading": "屋宇署名冊",
+  "non-limited-notice-heading": "非有限公司",
+  "cr-identity-heading": "公司身份",
+  "cr-lookup-unavailable-heading": "公司身份",
+  "cr-candidate-list-heading": "相近名稱",
+  "legal-events-heading": "公開判詞",
+  "self-verify-heading": "自行再查",
+  "retrieval-evidence-heading": "公開連結",
+  "highlights-heading": "公開討論",
+  "discussion-section": "公開討論",
+  "actionable-heading": "簽約建議",
+  "signing-prep-heading": "簽約前準備",
+  "report-limits-heading": "報告範圍",
+  "mwc-register-heading": "屋宇署名冊",
+};
+
+export function reportSectionShortLabel(id: string, fallback = ""): string {
+  return REPORT_SECTION_SHORT_LABEL_ZH[id] ?? fallback;
+}
+
 export function buildReportTocEntries(report: RiskReport): ReportTocEntry[] {
   const entries: ReportTocEntry[] = [];
   const highlights = report.signals.highlights ?? [];

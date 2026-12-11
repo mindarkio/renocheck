@@ -1,7 +1,12 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
 import { reportMetaTextClass } from "@/lib/report-tokens";
 
-/** Collapsed ⓘ. Native details so it stays keyboard-reachable and at least 44px on mobile. */
+/**
+ * ⓘ beside a link. The button stays in the parent flex row (`display: contents`);
+ * the note is a separate full-width block so opening it does not wrap the button.
+ */
 export function ReportInfoTip({
   label,
   children,
@@ -9,17 +14,28 @@ export function ReportInfoTip({
   label: string;
   children: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
   return (
-    <details className="inline-block max-w-full align-middle">
-      <summary
-        className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full text-sm leading-none text-primary [&::-webkit-details-marker]:hidden"
+    <span className="contents">
+      <button
+        type="button"
+        className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm leading-none text-primary"
+        aria-expanded={open}
+        aria-controls={panelId}
         aria-label={label}
+        onClick={() => setOpen((value) => !value)}
       >
         <span aria-hidden>ⓘ</span>
-      </summary>
-      <div className={`mt-1 max-w-[40em] space-y-1 ${reportMetaTextClass}`}>
+      </button>
+      <span
+        id={panelId}
+        hidden={!open}
+        className={`basis-full space-y-1 ${reportMetaTextClass}`}
+      >
         {children}
-      </div>
-    </details>
+      </span>
+    </span>
   );
 }
