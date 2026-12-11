@@ -1018,7 +1018,7 @@ export function ReportCard({
       </h2>
       <Link
         href={SIGNING_PREP_PATH}
-        className="mt-3 flex min-h-11 items-center text-[15px] font-semibold leading-snug text-primary"
+        className="mt-3 flex min-h-11 items-center whitespace-nowrap text-[15px] font-semibold leading-snug text-primary"
       >
         {REPORT_SIGNING_PREP_CTA_ZH}
       </Link>

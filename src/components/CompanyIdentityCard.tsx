@@ -108,6 +108,16 @@ const identityDdClass =
 const identityEnClass =
   "min-w-0 flex-1 break-words text-[13px] leading-[18px] text-foreground/90";
 
+/** Break only before a parenthesis or 或, so compounds such as 網站 and 登記署 stay intact. */
+function readableLinkLabel(label: string): ReactNode {
+  const parts = label.split(/(?=[（或])/u).filter((part) => part.length > 0);
+  return parts.map((part) => (
+    <span key={part} className="shrink-0 whitespace-nowrap">
+      {part}
+    </span>
+  ));
+}
+
 function IdentityLink({
   href,
   children,
@@ -118,13 +128,14 @@ function IdentityLink({
   onClick?: () => void;
 }) {
   const safe = safeHttpUrl(href);
+  const label = typeof children === "string" ? readableLinkLabel(children) : children;
   const classes = `inline-flex min-h-11 min-w-0 max-w-[calc(100%-4rem)] items-center font-medium text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`;
   if (!safe) {
     return (
       <span
         className={`inline-flex min-h-11 items-center ${reportExternalLinkTouchClass} ${nonLinkFallbackClasses(classes)} text-foreground`}
       >
-        {children}
+        <span className="min-w-0">{label}</span>
       </span>
     );
   }
@@ -136,7 +147,7 @@ function IdentityLink({
       onClick={onClick}
       className={classes}
     >
-      {children}
+      <span className="min-w-0">{label}</span>
       <ExternalLink className="ms-1 inline size-3.5 shrink-0 opacity-80" aria-hidden />
       <span className="sr-only">（新分頁開啟）</span>
     </a>

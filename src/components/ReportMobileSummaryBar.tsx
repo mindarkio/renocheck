@@ -12,8 +12,8 @@ import {
 import type { RiskReport } from "@/lib/report-schema";
 
 /**
- * Side rail of section jumps. One tap goes to that section. It sits in the
- * layout, so it does not cover the report text.
+ * Edge tabs in the page's 16px side padding. One tap jumps. The report
+ * column keeps its full reading width.
  */
 export function ReportMobileSideJump({ report }: { report: RiskReport }) {
   const entries = buildReportTocEntries(report);
@@ -24,9 +24,9 @@ export function ReportMobileSideJump({ report }: { report: RiskReport }) {
     <nav
       aria-label="快速跳轉"
       data-testid="report-side-jump"
-      className="sticky top-3 z-30 w-[4.75rem] shrink-0 self-start lg:hidden"
+      className="fixed bottom-3 right-0 top-[4.5rem] z-30 w-4 overflow-x-hidden overflow-y-auto lg:hidden"
     >
-      <ul className="m-0 flex max-h-[calc(100dvh-5.5rem)] list-none flex-col gap-1 overflow-y-auto overflow-x-hidden p-0">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {entries.map((entry) => (
           <li key={entry.id}>
             <SideJumpLink entry={entry} current={entry.id === activeId} />
@@ -54,15 +54,16 @@ function SideJumpLink({
         event.preventDefault();
         requestReportSection(entry.id);
       }}
-      className={`flex min-h-11 flex-col justify-center rounded-lg border-l-2 px-1.5 py-1 text-[12px] leading-snug ${
-        current
-          ? "border-primary bg-muted font-semibold text-foreground"
-          : "border-transparent text-primary"
+      className={`flex min-h-11 w-4 flex-col items-center justify-center gap-0.5 rounded-l-md py-1 text-[12px] leading-4 ${
+        current ? "bg-muted font-semibold text-primary" : "text-primary"
       }`}
     >
-      <span className="break-words">{short}</span>
+      <span className="[writing-mode:vertical-rl]">{short}</span>
       {current ? (
-        <span data-testid="report-jump-current" className="text-[12px] font-medium text-primary">
+        <span
+          data-testid="report-jump-current"
+          className="font-medium [writing-mode:vertical-rl]"
+        >
           目前
         </span>
       ) : null}
