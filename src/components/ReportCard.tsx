@@ -6,11 +6,11 @@ import {
   Gauge,
   Info,
   Link2,
-  ListChecks,
   MessageSquare,
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { buildBdMwcRegistrySearchUrl } from "@/lib/bd-mwc-registry-url";
 import { focusOnPrimaryClass } from "@/lib/focus-ring";
@@ -23,22 +23,18 @@ import { shouldShowNonLimitedContractorNotice } from "@/lib/non-limited-contract
 import {
   BD_EXEMPTED_WORKS_URL,
   BD_MINOR_WORKS_OFFICIAL_URL,
-  DEFAULT_CONTRACT_CHECKLIST_ZH,
   LEGAL_EVENTS_NOT_COMPARED_ZH,
-  NEXT_STEPS_HEADING_ZH,
-  NEXT_STEPS_INTRO_ZH,
-  NEXT_STEPS_ITEMS,
   NEXT_STEPS_MINOR_WORKS_LINK_LABEL_ZH,
   NON_LIMITED_CONTRACTOR_NOTICE_ZH,
   NON_LIMITED_NOTICE_HEADING_ZH,
-  REPORT_SCOPE_LIMITS_BULLETS_ZH,
-  REPORT_SCOPE_LIMITS_CLOSING_ZH,
-  REPORT_SCOPE_LIMITS_HEADING_ZH,
-  SIGNING_PREP_HEADING_ZH,
+  REPORT_LIMITS_CTA_ZH,
+  REPORT_LIMITS_PATH,
+  REPORT_NEXT_SUGGESTION_HEADING_ZH,
+  REPORT_SIGNING_PREP_CTA_ZH,
+  SIGNING_PREP_PATH,
   legalEventsNoneFoundZh,
   CR_DATA_ATTRIBUTION_ZH,
   OFF_REGISTER_CHIP_ZH,
-  THIRD_PARTY_REDACTION_NOTICE_ZH,
   mwcMissFallbackBodyParagraphsZh,
   MWC_MISS_EXEMPT_ENGINEERING_PARAGRAPH_ZH,
   MWC_MISS_NOTE_HEADING_ZH,
@@ -82,7 +78,6 @@ import {
   reportExternalLinkTouchClass,
   reportH1Class,
   reportH2SectionClass,
-  reportH3CardClass,
   reportHeroChipClass,
   reportHeroMetaClass,
   reportHighlightGridClass,
@@ -106,10 +101,7 @@ import {
   riskBandRationaleLineZh,
 } from "@/lib/report-risk-band-rationale";
 import { PublicEvidenceList } from "./PublicEvidenceList";
-import {
-  ReportDisclosureChevron,
-  ReportMobileAccordion,
-} from "./ReportMobileAccordion";
+import { ReportMobileAccordion } from "./ReportMobileAccordion";
 import { ReportMobileStatusGrid } from "./ReportMobileStatusGrid";
 import { RiskBandMeter } from "./RiskBandMeter";
 import {
@@ -413,7 +405,6 @@ export function ReportCard({
   onOfficialLinkClick?: () => void;
 }) {
   const highlights = report.signals.highlights ?? [];
-  const contractQuestions = DEFAULT_CONTRACT_CHECKLIST_ZH;
   const actionable = report.signals.actionableClauses ?? [];
   const companiesRegistry = report.official.companiesRegistry;
   const showOffRegister = shouldShowOffRegisterState(report);
@@ -707,7 +698,12 @@ export function ReportCard({
               {CR_DATA_ATTRIBUTION_ZH}
             </p>
             <p className="text-amber-900/90">
-              {UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH}
+              <Link
+                href={SIGNING_PREP_PATH}
+                className="font-medium text-amber-950 underline underline-offset-2"
+              >
+                {UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH}
+              </Link>
             </p>
           </div>
         </div>
@@ -793,12 +789,12 @@ export function ReportCard({
         </ReportMobileAccordion>
       ) : null}
 
+    </article>
       <CompanyIdentityCard
         report={report}
         emphasize={shouldEmphasizeCompaniesRegistry(report)}
         onOfficialLinkClick={onOfficialLinkClick}
       />
-    </article>
     </div>
 
     <ReportMobileAccordion
@@ -968,7 +964,8 @@ export function ReportCard({
     {actionable.length > 0 ? (
       <details
         open
-        className={`${reportShellClass} ${reportBlockClass}`}
+        id="actionable-heading-section"
+        className={`${reportShellClass} ${reportBlockClass} scroll-mt-16`}
         data-testid="actionable-details"
       >
         <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
@@ -1013,74 +1010,26 @@ export function ReportCard({
       </footer>
     ) : null}
 
-    <details className={`group ${reportShellClass} ${reportBlockClass}`}>
-      <summary className="flex max-lg:min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <SectionHeading id="signing-prep-heading" icon={ListChecks}>
-          {SIGNING_PREP_HEADING_ZH}
-        </SectionHeading>
-        <ReportDisclosureChevron className="ml-auto" />
-      </summary>
-      <ul
-        className={`mt-4 list-disc space-y-2 pl-5 marker:text-primary/40 ${reportBodyClass} text-muted-foreground`}
+    <section
+      aria-labelledby="report-next-suggestion-heading"
+      className="rounded-2xl border border-border/70 bg-muted px-5 py-4"
+    >
+      <h2 id="report-next-suggestion-heading" className={reportH2SectionClass}>
+        {REPORT_NEXT_SUGGESTION_HEADING_ZH}
+      </h2>
+      <Link
+        href={SIGNING_PREP_PATH}
+        className="mt-3 flex min-h-11 items-center whitespace-nowrap text-[15px] font-semibold leading-snug text-primary"
       >
-        {contractQuestions.map((item) => (
-          <li key={item} className="pl-1">{item}</li>
-        ))}
-      </ul>
-      <h3
-        id="next-steps-heading"
-        className={`mt-6 flex items-center gap-2 ${reportH3CardClass}`}
+        {REPORT_SIGNING_PREP_CTA_ZH}
+      </Link>
+      <Link
+        href={REPORT_LIMITS_PATH}
+        className="mt-1 inline-flex min-h-11 items-center text-sm font-medium leading-snug text-primary"
       >
-        {NEXT_STEPS_HEADING_ZH}
-      </h3>
-      <p className={`mt-3 ${reportMetaClass}`}>{NEXT_STEPS_INTRO_ZH}</p>
-      <ol
-        className={`mt-4 list-decimal space-y-2 pl-5 marker:text-primary/50 ${reportBodyClass} text-muted-foreground`}
-      >
-        {NEXT_STEPS_ITEMS.map((item) => (
-          <li key={item.text} className="pl-1">
-            {item.text}
-            {item.link ? (
-              <>
-                {"（"}
-                <ReportExternalLink
-                  href={item.link.href}
-                  className="font-medium text-primary underline-offset-2 hover:underline"
-                >
-                  {item.link.label}
-                </ReportExternalLink>
-                ）
-              </>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </details>
-
-    <details className={`group ${reportShellClass} ${reportBlockClass}`}>
-      <summary className="flex max-lg:min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <SectionHeading id="report-limits-heading" icon={CircleHelp}>
-          {REPORT_SCOPE_LIMITS_HEADING_ZH}
-        </SectionHeading>
-        <span className="text-sm font-medium text-muted-foreground">
-          {REPORT_SCOPE_LIMITS_BULLETS_ZH.length} 項
-        </span>
-        <ReportDisclosureChevron className="ml-auto" />
-      </summary>
-      <p className={`mt-4 ${reportBodyClass}`} role="note">
-        {THIRD_PARTY_REDACTION_NOTICE_ZH}
-      </p>
-      <ul
-        className={`mt-4 list-disc space-y-2 pl-5 marker:text-primary/40 ${reportBodyClass} text-muted-foreground`}
-      >
-        {REPORT_SCOPE_LIMITS_BULLETS_ZH.map((item) => (
-          <li key={item} className="pl-1">{item}</li>
-        ))}
-      </ul>
-      <p className={`mt-4 ${reportMetaClass}`}>
-        {REPORT_SCOPE_LIMITS_CLOSING_ZH}
-      </p>
-    </details>
+        {REPORT_LIMITS_CTA_ZH}
+      </Link>
+    </section>
 
     <div role="note" className="px-1 py-2 sm:px-0" aria-label="報告免責">
       <p className={`flex items-start gap-1.5 break-keep ${reportMetaClass}`}>

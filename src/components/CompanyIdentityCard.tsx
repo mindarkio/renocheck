@@ -41,16 +41,15 @@ import {
   formatCrCompanyTypeZh,
 } from "@/lib/report-trust-copy-zh";
 import { nonLinkFallbackClasses, safeHttpUrl } from "@/lib/safe-http-url";
+import { surfaceCardClass } from "@/lib/ui-surfaces";
 import {
   reportBodyTextClass,
   reportExternalLinkTouchClass,
   reportH2SectionClass,
-  reportH3CardClass,
   reportMetaTextClass,
 } from "@/lib/report-tokens";
 
-const reportBlockClass =
-  "border-t border-border/60 px-5 py-2 lg:px-8 lg:py-8";
+const ownCardClass = `${surfaceCardClass} max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none lg:px-8 lg:py-8`;
 const reportBodyClass = reportBodyTextClass;
 const reportMetaClass = reportMetaTextClass;
 
@@ -109,6 +108,16 @@ const identityDdClass =
 const identityEnClass =
   "min-w-0 flex-1 break-words text-[13px] leading-[18px] text-foreground/90";
 
+/** Break only before a parenthesis or 或, so compounds such as 網站 and 登記署 stay intact. */
+function readableLinkLabel(label: string): ReactNode {
+  const parts = label.split(/(?=[（或])/u).filter((part) => part.length > 0);
+  return parts.map((part) => (
+    <span key={part} className="shrink-0 whitespace-nowrap">
+      {part}
+    </span>
+  ));
+}
+
 function IdentityLink({
   href,
   children,
@@ -119,13 +128,14 @@ function IdentityLink({
   onClick?: () => void;
 }) {
   const safe = safeHttpUrl(href);
+  const label = typeof children === "string" ? readableLinkLabel(children) : children;
   const classes = `inline-flex min-h-11 min-w-0 max-w-[calc(100%-4rem)] items-center font-medium text-primary underline-offset-2 hover:underline ${reportExternalLinkTouchClass}`;
   if (!safe) {
     return (
       <span
         className={`inline-flex min-h-11 items-center ${reportExternalLinkTouchClass} ${nonLinkFallbackClasses(classes)} text-foreground`}
       >
-        {children}
+        <span className="min-w-0">{label}</span>
       </span>
     );
   }
@@ -137,7 +147,7 @@ function IdentityLink({
       onClick={onClick}
       className={classes}
     >
-      {children}
+      <span className="min-w-0">{label}</span>
       <ExternalLink className="ms-1 inline size-3.5 shrink-0 opacity-80" aria-hidden />
       <span className="sr-only">（新分頁開啟）</span>
     </a>
@@ -168,9 +178,13 @@ function MwcRegisterDetails({ report }: { report: RiskReport }) {
 
   return (
     <div>
-      <h3 id="mwc-register-heading" className={`max-lg:hidden ${reportH3CardClass}`}>
-        政府名冊
-      </h3>
+      <h2
+        id="mwc-register-heading"
+        className={`flex items-center gap-2 max-lg:hidden ${reportH2SectionClass}`}
+      >
+        <Building2 className="size-5 shrink-0 text-primary" aria-hidden />
+        屋宇署小型工程承建商名冊
+      </h2>
       {mwcHref ? (
         <a
           href={mwcHref}
@@ -249,8 +263,9 @@ export function CompanyIdentityCard({
   const mwc = mobileMwcStatus(report);
 
   return (
+    <>
     <section
-      className={`${reportBlockClass} max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-0${emphasize ? " lg:bg-muted/30" : ""}`}
+      className={`${ownCardClass}${emphasize ? " lg:bg-muted/30" : ""}`}
       aria-labelledby="cr-identity-heading"
     >
       <ReportMobileAccordion
@@ -414,7 +429,9 @@ export function CompanyIdentityCard({
         </ul>
       </div>
       </ReportMobileAccordion>
-      {report.official.details ? (
+    </section>
+    {report.official.details ? (
+      <section className={ownCardClass} aria-labelledby="mwc-register-heading">
         <ReportMobileAccordion
           title="屋宇署名冊"
           status={mwc.label}
@@ -423,7 +440,8 @@ export function CompanyIdentityCard({
         >
           <MwcRegisterDetails report={report} />
         </ReportMobileAccordion>
-      ) : null}
-    </section>
+      </section>
+    ) : null}
+    </>
   );
 }

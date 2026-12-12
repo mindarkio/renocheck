@@ -297,7 +297,15 @@ export const UNVERIFIED_COMPANY_REGISTRATION_EXEMPTED_LINK_LABEL_ZH =
   "屋宇署「指定豁免工程」";
 
 export const UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH =
-  "你可以參考下面「簽約前準備」清單。";
+  "你可以參考「簽約前準備」清單。";
+
+export const SIGNING_PREP_PATH = "/checklist";
+export const REPORT_LIMITS_PATH = "/limitations";
+
+export const REPORT_NEXT_SUGGESTION_HEADING_ZH = "下一步建議";
+export const REPORT_SIGNING_PREP_CTA_ZH =
+  "準備簽約？查看《簽約前核對清單》→";
+export const REPORT_LIMITS_CTA_ZH = "了解報告範圍及限制（8 項）";
 
 export const LEGAL_EVENT_SOURCE_LINK_LABEL_ZH = "司法機構判詞（官方）";
 
@@ -421,6 +429,9 @@ export function collectReportTrustCopyStrings(): string[] {
     CR_STATUS_CHIP_UNAVAILABLE_ZH,
     UNVERIFIED_COMPANY_REGISTRATION_EXEMPTED_LINK_LABEL_ZH,
     UNVERIFIED_COMPANY_REGISTRATION_SEE_NEXT_STEPS_ZH,
+    REPORT_NEXT_SUGGESTION_HEADING_ZH,
+    REPORT_SIGNING_PREP_CTA_ZH,
+    REPORT_LIMITS_CTA_ZH,
     LEGAL_EVENT_SOURCE_LINK_LABEL_ZH,
     OFFICIAL_VERIFY_SECTION_HEADING_ZH,
     THIRD_PARTY_REDACTION_NOTICE_ZH,

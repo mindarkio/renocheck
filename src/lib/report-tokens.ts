@@ -34,10 +34,10 @@ export const reportCardPaddingClass = "px-5 py-5 lg:px-8 lg:py-8";
 
 export const reportBlockPaddingClass = reportCardPaddingClass;
 
-/** Same gap between main cards and the bottom disclosures (公開判詞、簽約前準備、報告範圍). */
-export const reportSectionStackClass = "flex flex-col gap-4 lg:gap-12";
+/** One rhythm for every report card, including desktop. */
+export const reportSectionStackClass = "space-y-4";
 
-export const reportMajorGroupGapClass = "flex flex-col gap-4 lg:gap-12";
+export const reportMajorGroupGapClass = "space-y-4";
 
 export const reportTitleToContentClass = "mt-3 lg:mt-4";
 

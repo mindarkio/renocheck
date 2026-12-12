@@ -7,7 +7,10 @@ import { useEffect, useState } from "react";
 import { sendUsageEvent } from "@/lib/usage-events-client";
 import type { RiskReport } from "@/lib/report-schema";
 import { ReportCard } from "./ReportCard";
-import { ReportMobileSummaryBar } from "./ReportMobileSummaryBar";
+import {
+  ReportMobileSideJump,
+  ReportMobileSummaryBar,
+} from "./ReportMobileSummaryBar";
 import { ReportFeedback } from "./ReportFeedback";
 import { ReportShareButton } from "./ReportShareButton";
 import { ReportSidebarRiskSummary } from "./ReportSidebarRiskSummary";
@@ -169,6 +172,7 @@ export function ReportView({
             </Link>
           </div>
         )}
+          {report ? <ReportMobileSideJump report={report} /> : null}
           </div>
           {report ? (
             <aside

@@ -47,6 +47,8 @@ Identical queries may return a cached report snapshot for about **7 days**; see 
 
 - / — search
 - /how-it-works — methodology
+- /checklist — questions and checks before signing a renovation contract
+- /limitations — what a Renocheck report does and does not cover (8 limits)
 - /faq — frequently asked questions
 - /quote — guide to what a renovation quotation should state (does not judge price)
 - /about — about the project
