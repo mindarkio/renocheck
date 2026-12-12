@@ -111,6 +111,13 @@ export function buildReportTocEntries(report: RiskReport): ReportTocEntry[] {
     });
   }
 
+  if (report.official.details) {
+    entries.push({
+      id: "mwc-register-heading",
+      label: "屋宇署名冊",
+    });
+  }
+
   entries.push({
     id: "legal-events-heading",
     label:

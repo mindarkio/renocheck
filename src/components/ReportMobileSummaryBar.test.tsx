@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { riskBandMeterActiveLabelClass } from "@/lib/risk-band-display";
+import { buildReportTocEntries } from "@/lib/report-section-toc";
 import {
   ReportMobileSideJump,
   ReportMobileSummaryBar,
@@ -120,10 +121,14 @@ describe("report jump navigation", () => {
     fireEvent.scroll(window);
     expect(list.getAttribute("data-state")).toBe("open");
     const nav = screen.getByRole("navigation", { name: "快速跳轉" });
+    expect(nav.className).toContain("bg-white");
+    expect(screen.queryByTestId("report-jump-judgment-count")).toBeNull();
+    expect(screen.queryByTestId("report-jump-register-dot")).toBeNull();
     expect(nav.textContent).not.toContain("簽約前準備");
     expect(nav.textContent).not.toContain("報告範圍");
     const current = nav.querySelector("[aria-current='location']");
-    expect(current?.className).toContain("min-h-11");
+    expect(current?.className).toContain("min-h-[44px]");
+    expect(current?.className).toContain("bg-blue-50");
     expect(current?.className).toContain("whitespace-nowrap");
     expect(current?.textContent).toContain("公司身份");
     expect(current?.getAttribute("aria-label")).toContain("目前");
@@ -133,11 +138,68 @@ describe("report jump navigation", () => {
     fireEvent.click(screen.getByRole("link", { name: /公開判詞紀錄/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
+    fireEvent.scroll(window);
+    fireEvent.click(screen.getByTestId("report-side-jump-backdrop"));
+    expect(list.getAttribute("data-state")).toBe("closed");
+    fireEvent.scroll(window);
+
     act(() => {
       vi.advanceTimersByTime(700);
     });
     expect(list.getAttribute("data-state")).toBe("closed");
     expect(screen.getByTestId("report-jump-indicator").className).not.toContain("hidden");
+  });
+
+  it("lists 屋宇署名冊 in page order and only badges real records", () => {
+    vi.stubGlobal("IntersectionObserver", ImmediateObserver);
+    const withRegister = report();
+    withRegister.official = {
+      ...withRegister.official,
+      mwcMatched: true,
+      details: { companyName: "合成設計", registrationNo: "MWC1" },
+      legalEvents: Array.from({ length: 5 }, () => ({
+        sourceType: "court_judgment" as const,
+      })) as NonNullable<RiskReport["official"]["legalEvents"]>,
+    };
+    withRegister.evaluation = {
+      ...withRegister.evaluation,
+      complianceTrack: {
+        ...withRegister.evaluation.complianceTrack,
+        isMwcRegistered: true,
+        licenseStatus: "active",
+      },
+    };
+    const ids = buildReportTocEntries(withRegister).map((entry) => entry.id);
+    expect(ids.indexOf("mwc-register-heading")).toBeGreaterThan(
+      ids.indexOf("cr-identity-heading"),
+    );
+    expect(ids.indexOf("legal-events-heading")).toBeGreaterThan(
+      ids.indexOf("mwc-register-heading"),
+    );
+    expect(buildReportTocEntries(report()).map((entry) => entry.id)).not.toContain(
+      "mwc-register-heading",
+    );
+
+    render(
+      <>
+        <div id="report-hero" />
+        <ReportMobileSideJump report={withRegister} />
+      </>,
+    );
+    fireEvent.scroll(window);
+    const nav = screen.getByRole("navigation", { name: "快速跳轉" });
+    const names = [...nav.querySelectorAll("a")].map(
+      (anchor) => anchor.getAttribute("aria-label") ?? "",
+    );
+    const identity = names.findIndex((name) => name.includes("公司身份"));
+    const register = names.findIndex((name) => name.includes("屋宇署名冊"));
+    const judgments = names.findIndex((name) => name.includes("公開判詞"));
+    expect(register).toBeGreaterThan(identity);
+    expect(judgments).toBeGreaterThan(register);
+    expect(nav.querySelector("[data-testid='report-jump-judgment-count']")?.textContent).toBe(
+      "5",
+    );
+    expect(nav.querySelector("[data-testid='report-jump-register-dot']")).toBeTruthy();
   });
 
   it("colors the sticky risk level with the light-surface meter class", () => {

@@ -18,16 +18,48 @@ import type { RiskReport } from "@/lib/report-schema";
 const SLIDE_IDLE_MS = 700;
 
 /** Quiet “you are here” mark. The word 目前 stays available to screen readers. */
-function CurrentHereMark() {
+function CurrentHereMark({ tone = "navy" }: { tone?: "navy" | "blue" }) {
   return (
     <span
       data-testid="report-jump-current"
       className="inline-flex size-2.5 shrink-0 items-center justify-center"
     >
-      <span className="size-2 rounded-full bg-primary" aria-hidden />
+      <span
+        className={`size-2 rounded-full ${tone === "blue" ? "bg-blue-700" : "bg-primary"}`}
+        aria-hidden
+      />
       <span className="sr-only">目前</span>
     </span>
   );
+}
+
+function JumpBadge({ report, id }: { report: RiskReport; id: string }) {
+  if (id === "legal-events-heading") {
+    const count = report.official.legalEvents?.length ?? 0;
+    if (count < 1) return null;
+    return (
+      <span
+        data-testid="report-jump-judgment-count"
+        className="text-xs font-medium tabular-nums text-slate-500"
+      >
+        {count}
+      </span>
+    );
+  }
+  if (
+    id === "mwc-register-heading" &&
+    report.evaluation.complianceTrack.licenseStatus === "active"
+  ) {
+    return (
+      <span
+        data-testid="report-jump-register-dot"
+        className="inline-flex size-2 shrink-0 rounded-full bg-emerald-500"
+      >
+        <span className="sr-only">有登記</span>
+      </span>
+    );
+  }
+  return null;
 }
 
 /**
@@ -78,22 +110,35 @@ export function ReportMobileSideJump({ report }: { report: RiskReport }) {
 
   return (
     <div className="lg:hidden" data-testid="report-side-jump">
+      {open ? (
+        <button
+          type="button"
+          aria-label="關閉快速導覽"
+          data-testid="report-side-jump-backdrop"
+          className="fixed inset-0 z-40 bg-slate-900/15"
+          onClick={() => setOpen(false)}
+        />
+      ) : null}
       <div
         data-testid="report-side-jump-list"
         data-state={open ? "open" : "closed"}
-        className={`fixed right-2 top-16 z-30 max-h-[calc(100dvh-6rem)] w-max max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto transition-transform duration-300 motion-reduce:transition-none ${
+        className={`fixed right-2 top-16 z-50 max-h-[calc(100dvh-6rem)] w-max max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto transition-transform duration-300 motion-reduce:transition-none ${
           open ? "translate-x-0" : "pointer-events-none translate-x-[calc(100%+0.5rem)]"
         }`}
       >
         <nav
           aria-label="快速跳轉"
           aria-hidden={open ? undefined : true}
-          className="rounded-l-xl border border-border bg-card/95 pr-1 shadow-lg"
+          className="rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-900/10"
         >
           <ul className="m-0 list-none p-0">
             {entries.map((entry) => (
               <li key={entry.id}>
-                <SideJumpLink entry={entry} current={entry.id === activeId} />
+                <SideJumpLink
+                  entry={entry}
+                  current={entry.id === activeId}
+                  report={report}
+                />
               </li>
             ))}
           </ul>
@@ -116,9 +161,11 @@ export function ReportMobileSideJump({ report }: { report: RiskReport }) {
 function SideJumpLink({
   entry,
   current,
+  report,
 }: {
   entry: ReportTocEntry;
   current: boolean;
+  report: RiskReport;
 }) {
   const short = reportSectionShortLabel(entry.id, entry.label);
   return (
@@ -130,12 +177,15 @@ function SideJumpLink({
         event.preventDefault();
         requestReportSection(entry.id);
       }}
-      className={`flex min-h-11 items-center justify-between gap-3 whitespace-nowrap px-3 text-[15px] leading-5 ${
-        current ? "bg-muted font-semibold text-foreground" : "text-primary"
+      className={`flex min-h-[44px] w-full items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 text-[15px] leading-5 ${
+        current ? "bg-blue-50 font-semibold text-blue-700" : "text-slate-800"
       }`}
     >
       <span>{short}</span>
-      {current ? <CurrentHereMark /> : null}
+      <span className="flex items-center gap-2">
+        <JumpBadge report={report} id={entry.id} />
+        {current ? <CurrentHereMark tone="blue" /> : null}
+      </span>
     </a>
   );
 }

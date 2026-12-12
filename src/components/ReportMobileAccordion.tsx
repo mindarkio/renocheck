@@ -83,7 +83,7 @@ export function ReportMobileAccordion({
     <div
       id={rootId}
       data-static-section={collapsible ? undefined : "true"}
-      className="scroll-mt-14 max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-4 lg:contents"
+      className="scroll-mt-16 max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-4 lg:contents"
     >
       {collapsible ? (
         <button

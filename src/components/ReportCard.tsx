@@ -964,7 +964,8 @@ export function ReportCard({
     {actionable.length > 0 ? (
       <details
         open
-        className={`${reportShellClass} ${reportBlockClass}`}
+        id="actionable-heading-section"
+        className={`${reportShellClass} ${reportBlockClass} scroll-mt-16`}
         data-testid="actionable-details"
       >
         <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
