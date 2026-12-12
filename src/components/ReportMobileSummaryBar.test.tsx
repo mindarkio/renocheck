@@ -111,8 +111,11 @@ describe("report jump navigation", () => {
     const list = screen.getByTestId("report-side-jump-list");
     expect(list.className).toContain("right-2");
     expect(list.getAttribute("data-state")).toBe("closed");
-    expect(screen.getByTestId("report-jump-indicator").textContent).toContain("公司身份");
-    expect(screen.getByTestId("report-jump-indicator").textContent).toContain("目前");
+    const indicator = screen.getByTestId("report-jump-indicator");
+    expect(indicator.textContent).toContain("公司身份");
+    expect(indicator.getAttribute("aria-label")).toContain("目前");
+    expect(indicator.querySelector(".sr-only")?.textContent).toBe("目前");
+    expect(indicator.textContent?.replace(/目前/g, "")).toContain("公司身份");
 
     fireEvent.scroll(window);
     expect(list.getAttribute("data-state")).toBe("open");
@@ -123,7 +126,9 @@ describe("report jump navigation", () => {
     expect(current?.className).toContain("min-h-11");
     expect(current?.className).toContain("whitespace-nowrap");
     expect(current?.textContent).toContain("公司身份");
-    expect(current?.textContent).toContain("目前");
+    expect(current?.getAttribute("aria-label")).toContain("目前");
+    expect(current?.querySelector("[data-testid='report-jump-current'] .rounded-full")).toBeTruthy();
+    expect(current?.querySelector(".sr-only")?.textContent).toBe("目前");
 
     fireEvent.click(screen.getByRole("link", { name: /公開判詞紀錄/ }));
     expect(screen.queryByRole("dialog")).toBeNull();

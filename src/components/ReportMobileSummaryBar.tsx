@@ -17,6 +17,19 @@ import type { RiskReport } from "@/lib/report-schema";
 
 const SLIDE_IDLE_MS = 700;
 
+/** Quiet “you are here” mark. The word 目前 stays available to screen readers. */
+function CurrentHereMark() {
+  return (
+    <span
+      data-testid="report-jump-current"
+      className="inline-flex size-2.5 shrink-0 items-center justify-center"
+    >
+      <span className="size-2 rounded-full bg-primary" aria-hidden />
+      <span className="sr-only">目前</span>
+    </span>
+  );
+}
+
 /**
  * Hidden at the top of the report. After the summary scrolls away, scrolling
  * slides a one-line label list in from the right. When scrolling stops, the
@@ -88,11 +101,12 @@ export function ReportMobileSideJump({ report }: { report: RiskReport }) {
       </div>
       <p
         data-testid="report-jump-indicator"
-        className={`fixed right-2 top-1 z-50 flex min-h-11 max-w-[11rem] items-center gap-1 rounded-full border border-border bg-card px-3 text-sm font-medium text-primary shadow-sm ${
+        aria-label={`目前：${activeShort}`}
+        className={`fixed right-2 top-1 z-50 flex min-h-11 max-w-[11rem] items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium text-primary shadow-sm ${
           open ? "hidden" : ""
         }`}
       >
-        <span data-testid="report-jump-current">目前</span>
+        <CurrentHereMark />
         <span>{activeShort}</span>
       </p>
     </div>
@@ -121,7 +135,7 @@ function SideJumpLink({
       }`}
     >
       <span>{short}</span>
-      {current ? <span className="text-sm font-medium text-primary">目前</span> : null}
+      {current ? <CurrentHereMark /> : null}
     </a>
   );
 }
