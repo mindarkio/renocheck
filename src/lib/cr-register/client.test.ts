@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   isCrCircuitOpen,
   resetCrCircuitBreakerForTests,
@@ -521,5 +522,77 @@ describe("CR HTML 400 classifier is fail-closed (r1 review)", () => {
     }
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(isCrCircuitOpen()).toBe(true);
+  });
+});
+
+describe("live CR HTML 400 shell with maintenance template chrome (2026-12-21)", () => {
+  const LIVE = readFileSync(
+    new URL("../../test-fixtures/cr-html-400-no-result-live.html", import.meta.url),
+    "utf8",
+  );
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    resetCrApiThrottleForTests();
+    resetCrCircuitBreakerForTests();
+  });
+
+  it("the saved live page has the no-result markers and the template maintenance wording", () => {
+    expect(LIVE).toContain("Invalid Request");
+    expect(LIVE).toContain("400_ZH.html");
+    expect(LIVE).toContain("Maintenance Page For CR Portal");
+    expect(LIVE).toContain("/maintenance_page/");
+  });
+
+  it("classifies the live page as no_result, but not real maintenance, WAF, CAPTCHA or other statuses", () => {
+    expect(isCrHtmlNoResultPage(400, LIVE, "text/html")).toBe(true);
+    expect(isCrHtmlNoResultPage(503, LIVE, "text/html")).toBe(false);
+    expect(isCrHtmlNoResultPage(429, LIVE, "text/html")).toBe(false);
+    expect(isCrHtmlNoResultPage(200, LIVE, "text/html")).toBe(false);
+    // Same template, but a real maintenance notice in the body stays an error.
+    expect(
+      isCrHtmlNoResultPage(
+        400,
+        LIVE.replace(
+          "We apologise for any",
+          "The system is under maintenance. We apologise for any",
+        ),
+        "text/html",
+      ),
+    ).toBe(false);
+    expect(
+      isCrHtmlNoResultPage(400, LIVE.replace("<h1>400 Error</h1>", "<h1>系統維護 Maintenance</h1>")),
+    ).toBe(false);
+    for (const extra of ["Request Rejected", "Your support ID is 0", "captcha", "Access Denied", "Too Many Requests"]) {
+      expect(isCrHtmlNoResultPage(400, LIVE.replace("<body>", `<body>${extra} `))).toBe(false);
+    }
+  });
+
+  it("a plain name that gets the live page is no_result and does not open the breaker", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      mockFetchResponse({ ok: false, status: 400, body: LIVE }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.useFakeTimers();
+    for (let i = 0; i < 3; i++) {
+      const pending = searchCrLocalByNameBeginsWith(`峰匠室內設計${i}`);
+      await vi.advanceTimersByTimeAsync(1_100);
+      await expect(pending).resolves.toEqual({ kind: "no_result" });
+    }
+    vi.useRealTimers();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(isCrCircuitOpen()).toBe(false);
+  });
+
+  it("a non-plain name that gets the live page stays http_400_html (unknown)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      mockFetchResponse({ ok: false, status: 400, body: LIVE }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(searchCrLocalByNameBeginsWith("HOMIC DÉCOR.")).resolves.toEqual({
+      kind: "error",
+      message: "http_400_html",
+    });
   });
 });

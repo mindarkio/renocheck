@@ -530,7 +530,11 @@ function TermTableRow({ row }: { row: TermRow }) {
       <td className="px-3 py-2">{row.term}</td>
       <td className="px-3 py-2">{row.length}</td>
       <td className="px-3 py-2">{row.searches}</td>
-      <td className="px-3 py-2">{outcomeLabelZh(row.outcome)}</td>
+      <td className="px-3 py-2">
+        {row.crLookupFailed && row.outcome === "user_only" && !row.crMatched
+          ? "查詢失敗"
+          : outcomeLabelZh(row.outcome)}
+      </td>
       <td className="px-3 py-2">{row.matchedName?.trim() ? row.matchedName : "—"}</td>
       <td className="px-3 py-2 whitespace-nowrap">{formatHkDateTime(row.lastSeen)}</td>
     </tr>

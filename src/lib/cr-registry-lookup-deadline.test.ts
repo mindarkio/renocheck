@@ -248,7 +248,7 @@ describe("lookupCompaniesRegistryForSearch CR status classification", () => {
       label,
       null,
     );
-    await vi.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     const official = await pending;
     expect(official.lookupStatus).toBe("error");
     expect(official.hints).not.toContain("not_found_in_active_list");

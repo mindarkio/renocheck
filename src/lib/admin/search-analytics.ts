@@ -8,7 +8,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 export { isSyntheticProbeTerm };
 
 export const SEARCH_CACHE_ANALYTICS_SELECT =
-  "fingerprint, term:query_input->>companyName, match_type:query_input->>matchType, outcome:report->entity->>nameAlignment, matched_name:report->official->details->>companyName, cr_matched:report->official->companiesRegistry->>matched";
+  "fingerprint, term:query_input->>companyName, match_type:query_input->>matchType, outcome:report->entity->>nameAlignment, matched_name:report->official->details->>companyName, cr_matched:report->official->companiesRegistry->>matched, cr_lookup_status:report->official->companiesRegistry->>lookupStatus";
 
 const EVENT_PAGE_SIZE = 1000;
 const EVENT_ROW_CAP = 50_000;
@@ -42,6 +42,8 @@ export type SearchCacheAnalyticsRow = {
   matched_name: string | null;
   /** `companiesRegistry.matched`. PostgREST `->>` returns text `"true"` / `"false"`. */
   cr_matched?: boolean | string | null;
+  /** `companiesRegistry.lookupStatus`: ok / error / timeout / skipped. Missing on very old reports. */
+  cr_lookup_status?: string | null;
 };
 
 export type TermRow = {
@@ -53,6 +55,8 @@ export type TermRow = {
   matchedName: string | null;
   /** Companies Registry matched. Does not change `outcome` (nameAlignment). */
   crMatched: boolean;
+  /** Companies Registry lookup failed (error / timeout) on the stored report. */
+  crLookupFailed: boolean;
   lastSeen: string;
 };
 
@@ -154,8 +158,24 @@ export function analyticsCrMatched(
   return value === true || value === "true";
 }
 
-function isAnalyticsNoMatch(outcome: string | null, crMatched: boolean): boolean {
-  return outcome === "user_only" && !crMatched;
+/** A stored report whose Companies Registry lookup failed. Old reports without the field are not failures. */
+export function analyticsCrLookupFailed(
+  value: SearchCacheAnalyticsRow["cr_lookup_status"],
+): boolean {
+  return value === "error" || value === "timeout";
+}
+
+/**
+ * 「搵唔到」: MWC name alignment user_only and Companies Registry not matched,
+ * excluding searches whose Companies Registry lookup failed. A failed lookup
+ * is not evidence that the company was looked up and not found.
+ */
+function isAnalyticsNoMatch(
+  outcome: string | null,
+  crMatched: boolean,
+  crLookupFailed = false,
+): boolean {
+  return outcome === "user_only" && !crMatched && !crLookupFailed;
 }
 
 /** Start of the oldest HK calendar day shown in `daily`, so KPI totals and the daily chart cover the same events. HK has no DST. */
@@ -231,7 +251,8 @@ export function aggregateSearchAnalytics(
       if (mt === "company_name") {
         companyWithCache += 1;
         const crMatched = analyticsCrMatched(cache.cr_matched);
-        if (isAnalyticsNoMatch(cache.outcome, crMatched)) noMatchCount += 1;
+        const crLookupFailed = analyticsCrLookupFailed(cache.cr_lookup_status);
+        if (isAnalyticsNoMatch(cache.outcome, crMatched, crLookupFailed)) noMatchCount += 1;
         if (crMatched) crMatchedCount += 1;
         if (cache.outcome === "ambiguous") ambiguousCount += 1;
       }
@@ -266,6 +287,7 @@ export function aggregateSearchAnalytics(
     const rawTerm = row.term?.trim() ?? "";
     if (!rawTerm || isSyntheticProbeTerm(rawTerm)) continue;
     const crMatched = analyticsCrMatched(row.cr_matched);
+    const crLookupFailed = analyticsCrLookupFailed(row.cr_lookup_status);
     termsAll.push({
       term: maskAdminTerm(rawTerm),
       length: codePointLength(rawTerm),
@@ -274,6 +296,7 @@ export function aggregateSearchAnalytics(
       outcome: row.outcome,
       matchedName: row.matched_name ? maskAdminTerm(row.matched_name) : null,
       crMatched,
+      crLookupFailed,
       lastSeen: agg.lastSeen,
     });
   }
@@ -291,7 +314,8 @@ export function aggregateSearchAnalytics(
 
   const filterView = (view: SearchAnalyticsView): TermRow[] => {
     let list = termsAll;
-    if (view === "none") list = list.filter((t) => isAnalyticsNoMatch(t.outcome, t.crMatched));
+    if (view === "none")
+      list = list.filter((t) => isAnalyticsNoMatch(t.outcome, t.crMatched, t.crLookupFailed));
     else if (view === "cr_matched") list = list.filter((t) => t.crMatched);
     else if (view === "ambiguous")
       list = list.filter((t) => t.outcome === "ambiguous");
