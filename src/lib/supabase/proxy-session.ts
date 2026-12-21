@@ -10,7 +10,7 @@ export function isAuthSessionPath(path: string): boolean {
     path === "/account" ||
     path.startsWith("/account/") ||
     path === "/login" ||
-    path === "/quote/upload" ||
+    path === "/quote" ||
     path.startsWith("/quote/analyses/")
   );
 }
@@ -22,7 +22,7 @@ export function isAuthSessionPath(path: string): boolean {
  */
 export function shouldRefreshAuthSession(path: string): boolean {
   if (path === "/account" || path.startsWith("/account/") || path === "/login") return true;
-  if (path === "/quote/upload" || path.startsWith("/quote/analyses/")) {
+  if (path === "/quote" || path.startsWith("/quote/analyses/")) {
     return isQuoteAnalysisFlagOn();
   }
   return false;

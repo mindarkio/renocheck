@@ -480,8 +480,11 @@ export function quoteSelfCheckUserFacingCopy(): readonly string[] {
   ];
 }
 
-export function buildQuotePageJsonLd(siteUrl: string): Record<string, unknown> {
-  const pageUrl = `${siteUrl}/quote`;
+export function buildQuotePageJsonLd(
+  siteUrl: string,
+  path = "/quote",
+): Record<string, unknown> {
+  const pageUrl = `${siteUrl}${path}`;
   const article = {
     "@type": "Article",
     headline: QUOTE_PAGE_TITLE_ZH,

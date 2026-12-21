@@ -11,7 +11,10 @@ import {
   refreshSupabaseSession,
 } from "@/lib/supabase/proxy-session";
 
-const GUIDE_PATHS = new Set(GUIDES.map((g) => `/guides/${g.slug}`));
+const GUIDE_PATHS = new Set([
+  ...GUIDES.map((g) => `/guides/${g.slug}`),
+  "/guides/renovation-quotation-checklist",
+]);
 
 /** buildSearchFingerprint → sha256 hex sliced to 32 chars. */
 const REPORT_PATH_RE = /^\/report\/[0-9a-f]{32}\/?$/;
@@ -69,7 +72,7 @@ export const config = {
     "/account",
     "/account/:path*",
     "/login",
-    "/quote/upload",
+    "/quote",
     "/quote/analyses/:path*",
   ],
 };

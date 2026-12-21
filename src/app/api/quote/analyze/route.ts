@@ -8,7 +8,11 @@ import {
   QUOTE_UNAVAILABLE_API_ZH,
 } from "@/lib/quote-analysis/copy";
 import { runAnonymousQuoteAnalysis } from "@/lib/quote-analysis/anonymous-run";
-import { completeQuotePdf, extractQuoteCompanyName } from "@/lib/quote-analysis/provider";
+import { completeQuotePdf } from "@/lib/quote-analysis/provider";
+import {
+  QUOTE_PENDING_COOKIE,
+  quotePendingCookieOptions,
+} from "@/lib/quote-analysis/pending-store";
 import { runQuoteAnalysis } from "@/lib/quote-analysis/run";
 import { normalizeQuoteCompanyName } from "@/lib/quote-analysis/schema";
 import { supabaseQuoteStore } from "@/lib/quote-analysis/store";
@@ -60,29 +64,40 @@ export async function POST(req: Request) {
     );
   }
 
-  const file = form.get("file");
-  const bytes =
-    file instanceof File ? new Uint8Array(await file.arrayBuffer()) : null;
-  const mediaType = file instanceof File ? file.type : "";
+  const files = [];
+  for (const entry of form.getAll("file")) {
+    if (entry instanceof File) {
+      files.push({
+        bytes: new Uint8Array(await entry.arrayBuffer()),
+        mediaType: entry.type,
+      });
+    }
+  }
   const acknowledged = form.get("acknowledged") === "1";
   const ip = clientIp(req);
   if (!user) {
     const anonymous = await runAnonymousQuoteAnalysis({
       acknowledged,
-      mediaType,
-      bytes,
+      files,
       ip,
-      model: (pdf) => extractQuoteCompanyName(pdf),
+      model: (document) => completeQuotePdf(document),
     });
-    return NextResponse.json(anonymous.body, { status: anonymous.status });
+    const response = NextResponse.json(anonymous.body, { status: anonymous.status });
+    if (anonymous.pendingToken) {
+      response.cookies.set(
+        QUOTE_PENDING_COOKIE,
+        anonymous.pendingToken,
+        quotePendingCookieOptions(),
+      );
+    }
+    return response;
   }
   const result = await runQuoteAnalysis({
     userId: user.id,
     acknowledged,
-    mediaType,
-    bytes,
+    files,
     ip,
-    model: (pdf) => completeQuotePdf(pdf),
+    model: (document) => completeQuotePdf(document),
     store: supabaseQuoteStore,
   });
   if (result.status === 200 && result.body.id) {

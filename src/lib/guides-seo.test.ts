@@ -58,7 +58,7 @@ describe("2026-10-23 SEO guides", () => {
       expect(guide.datePublished).toBe("2026-10-23");
       expect(guide.dateModified).toBe("2026-10-23");
       const corpus = guideCorpus(guide);
-      expect(corpus).toContain("](/quote)");
+      expect(corpus).toContain("](/guides/renovation-quotation-checklist)");
       expect(corpus).toContain("](/)");
       expect(corpus).not.toMatch(/報價審核|專家諮詢|renocheck\.co\.uk|唔提供報價|不提供報價/);
       expect(corpus).not.toMatch(/\d+\s*%|港幣|HK\$|\$\d/);
@@ -242,7 +242,7 @@ describe("2026-10-23 SEO guides", () => {
     expect(compare).toContain(
       "](/guides/renovation-quote-timing-compare-three)",
     );
-    expect(compare).toContain("](/quote)");
+    expect(compare).toContain("](/guides/renovation-quotation-checklist)");
     expect(guide.faqs?.map((item) => item.question)).toEqual([
       "裝修報價單一定要有咩？",
       "點樣先唔好中隱藏收費？",

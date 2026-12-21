@@ -15,7 +15,7 @@ export function sameOrigin(req: Request): boolean {
 }
 
 /** Default after OTP when `next` is missing or unsafe. Honour a safe `next` first. */
-const NEXT_FALLBACK = "/quote/upload";
+const NEXT_FALLBACK = "/quote";
 const NEXT_BASE = "https://next-path.invalid";
 
 function hasControlOrBackslash(raw: string): boolean {

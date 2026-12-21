@@ -49,7 +49,7 @@ export default async function AccountPage() {
                   {ACCOUNT_UPLOAD_BODY_ZH}
                 </p>
                 <Link
-                  href="/quote/upload"
+                  href="/quote"
                   className="mt-3 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
                 >
                   {ACCOUNT_UPLOAD_ACTION_ZH}

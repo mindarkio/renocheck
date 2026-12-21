@@ -13,7 +13,7 @@ export function QuoteGuideArticle() {
   return (
     <>
       <p className="mt-6">
-        <Link href="/quote/upload" className={ctaClass}>
+        <Link href="/quote" className={ctaClass}>
           {QUOTE_GUIDE_CTA_ZH}
         </Link>
       </p>
@@ -43,7 +43,7 @@ export function QuoteGuideArticle() {
         </dl>
       </section>
       <p className="mt-8">
-        <Link href="/quote/upload" className={ctaClass}>
+        <Link href="/quote" className={ctaClass}>
           {QUOTE_GUIDE_CTA_ZH}
         </Link>
       </p>

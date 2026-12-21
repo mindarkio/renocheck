@@ -64,7 +64,7 @@ export default async function Home() {
         {quoteOpen ? (
           <p className="mt-3 text-center text-sm sm:mt-4">
             <Link
-              href="/quote/upload"
+              href="/quote"
               className={`${contentLinkClass} inline-flex min-h-12 items-center gap-2 px-2`}
             >
               <Upload

@@ -11,6 +11,7 @@ const STATIC_ROUTES = new Set([
   "/how-it-works",
   "/legal/disclaimer",
   "/quote",
+  "/guides/renovation-quotation-checklist",
 ]);
 
 function text(fragment: string): string {

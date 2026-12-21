@@ -105,3 +105,28 @@ describe("quote Azure provider", () => {
     expect(inner).not.toHaveBeenCalled();
   });
 });
+
+import { quoteDocumentParts } from "./provider";
+
+describe("quote document parts", () => {
+  it("sends a PDF as one file part and each image as an image part, in order", () => {
+    const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    expect(quoteDocumentParts(pdf)).toEqual([
+      { type: "file", data: pdf, mediaType: "application/pdf", filename: "quote.pdf" },
+    ]);
+    const a = new Uint8Array([1]);
+    const b = new Uint8Array([2]);
+    expect(
+      quoteDocumentParts({
+        kind: "images",
+        images: [
+          { bytes: a, mediaType: "image/jpeg" },
+          { bytes: b, mediaType: "image/png" },
+        ],
+      }),
+    ).toEqual([
+      { type: "image", image: a, mediaType: "image/jpeg" },
+      { type: "image", image: b, mediaType: "image/png" },
+    ]);
+  });
+});

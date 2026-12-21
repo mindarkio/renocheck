@@ -48,7 +48,6 @@ const nextConfig: NextConfig = {
         "/account",
         "/account/:path*",
         "/login",
-        "/quote/upload",
         "/api/auth/:path*",
         "/api/quote/:path*",
       ].map((source) => ({
@@ -58,6 +57,12 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       })),
+      {
+        // /quote is the indexable upload page. It reads the session, so it must not be cached,
+        // but it must stay indexable.
+        source: "/quote",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
     ];
   },
   cacheComponents: true,

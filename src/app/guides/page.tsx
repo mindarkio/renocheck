@@ -47,7 +47,7 @@ export default function GuidesIndexPage() {
           {
             "@type": "Article",
             headline: QUOTE_PAGE_TITLE_ZH,
-            url: `${base}/quote`,
+            url: `${base}/guides/renovation-quotation-checklist`,
           },
           ...GUIDES.map((g) => ({
             "@type": "Article",
@@ -76,7 +76,7 @@ export default function GuidesIndexPage() {
         <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           <li className="min-w-0">
             <Link
-              href="/quote"
+              href="/guides/renovation-quotation-checklist"
               className={`${surfaceCardClass} group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-[0_2px_14px_rgba(32,33,36,0.12)]`}
             >
               <div className="bg-primary px-3 py-3 text-primary-foreground sm:px-5 sm:py-4">

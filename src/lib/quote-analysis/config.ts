@@ -103,8 +103,8 @@ export function quoteFreeDailyBudgetMicroUsd(
   return usdToMicro(env.QUOTE_FREE_DAILY_BUDGET_USD, QUOTE_DEFAULT_FREE_DAILY_BUDGET_USD);
 }
 
-/** Anonymous analyses per IP per Hong Kong day. Zero blocks. The RPC refuses limits above 100. */
-export const QUOTE_DEFAULT_ANON_DAILY_LIMIT = 2;
+/** Anonymous full analyses per network (IPv4 or IPv6 /64) per Hong Kong day. Zero blocks. The RPC refuses limits above 100. */
+export const QUOTE_DEFAULT_ANON_DAILY_LIMIT = 1;
 
 export function quoteAnonDailyLimit(
   env: Record<string, string | undefined> = process.env,

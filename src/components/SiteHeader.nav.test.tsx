@@ -289,11 +289,11 @@ describe("SiteHeader upload link", () => {
     );
     render(<SiteHeader />);
     const link = await screen.findByRole("link", { name: HEADER_UPLOAD_ZH });
-    expect(link.getAttribute("href")).toBe("/quote/upload");
+    expect(link.getAttribute("href")).toBe("/quote");
     expect(link.className).toContain("hidden");
     expect(link.className).toContain("lg:inline-flex");
     openMenu();
-    const mobile = dialogLinks().find((anchor) => anchor.getAttribute("href") === "/quote/upload");
+    const mobile = dialogLinks().find((anchor) => anchor.getAttribute("href") === "/quote");
     expect(mobile?.textContent).toBe(HEADER_UPLOAD_ZH);
     expect(dialogLinks().map((anchor) => anchor.textContent)).toEqual([
       "裝修指南",

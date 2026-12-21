@@ -27,7 +27,7 @@ export const SITE_DISAMBIGUATION_LINE =
 /** Shared header, hamburger, and footer label. The route stays `/about`. */
 export const ABOUT_NAV_LABEL_ZH = "關於我們";
 
-export const DISCLAIMER_VERSION = "1.2.7";
+export const DISCLAIMER_VERSION = "1.2.8";
 
 /** Bump when RiskReport shape changes; stale cache entries are ignored. */
 export const REPORT_VERSION = "2.7.0";

@@ -55,7 +55,7 @@ describe("account page when signed out", () => {
     });
     render(await AccountPage());
     const upload = screen.getByRole("link", { name: ACCOUNT_UPLOAD_ACTION_ZH });
-    expect(upload.getAttribute("href")).toBe("/quote/upload");
+    expect(upload.getAttribute("href")).toBe("/quote");
     expect(screen.queryByRole("heading", { name: ACCOUNT_DELETE_HEADING_ZH })).toBeNull();
     expect(screen.queryByLabelText("請輸入「刪除」確認。")).toBeNull();
   });
