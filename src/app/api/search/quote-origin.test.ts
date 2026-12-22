@@ -1,39 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { isQuoteOriginatedSearch } from "./route";
+import { readSearchOrigin } from "@/lib/company-public-pages/search-origin";
 
-function req(referer?: string): Request {
-  return new Request("https://renocheck.homes/api/search", {
-    method: "POST",
-    headers: referer ? { referer } : {},
-  });
-}
-
-describe("isQuoteOriginatedSearch", () => {
-  it("treats searches from the quote flow as quote-origin", () => {
-    expect(isQuoteOriginatedSearch(req("https://renocheck.homes/quote"))).toBe(true);
-    expect(
-      isQuoteOriginatedSearch(
-        req("https://renocheck.homes/quote/analyses/1234"),
-      ),
-    ).toBe(true);
-    expect(isQuoteOriginatedSearch(req("https://renocheck.homes/quote/upload"))).toBe(true);
+describe("readSearchOrigin (explicit marker only)", () => {
+  it("treats a body without a marker as a normal user search, Referer or not", () => {
+    expect(readSearchOrigin({ companyName: "名富工程服務有限公司" })).toBe("user");
+    expect(readSearchOrigin({})).toBe("user");
+    expect(readSearchOrigin(null)).toBe("user");
   });
 
-  it("treats searches from the home page or report page as user searches", () => {
-    expect(isQuoteOriginatedSearch(req("https://renocheck.homes/"))).toBe(false);
-    expect(
-      isQuoteOriginatedSearch(req("https://renocheck.homes/?q=%E5%90%8D%E5%AF%8C")),
-    ).toBe(false);
-    expect(
-      isQuoteOriginatedSearch(
-        req("https://renocheck.homes/report/aabbccddeeff00112233445566778899"),
-      ),
-    ).toBe(false);
-    expect(isQuoteOriginatedSearch(req("https://renocheck.homes/quotefoo"))).toBe(false);
+  it("recognises the explicit quote and registry retry markers", () => {
+    expect(readSearchOrigin({ companyName: "x", searchOrigin: "quote" })).toBe("quote");
+    expect(readSearchOrigin({ companyName: "x", searchOrigin: "registry_retry" })).toBe(
+      "registry_retry",
+    );
   });
 
-  it("fails closed when the Referer is missing or invalid", () => {
-    expect(isQuoteOriginatedSearch(req())).toBe(true);
-    expect(isQuoteOriginatedSearch(req("not a url"))).toBe(true);
+  it("ignores unknown marker values", () => {
+    expect(readSearchOrigin({ searchOrigin: "QUOTE" })).toBe("user");
+    expect(readSearchOrigin({ searchOrigin: 1 })).toBe("user");
   });
 });

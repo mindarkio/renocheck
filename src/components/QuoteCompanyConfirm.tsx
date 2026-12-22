@@ -141,7 +141,12 @@ export function QuoteCompanyConfirm({
       const res = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(anonId ? { ...body, anonId } : body),
+        body: JSON.stringify({
+          ...body,
+          ...(anonId ? { anonId } : {}),
+          // Explicit marker: this search came from the quote confirm step.
+          searchOrigin: "quote",
+        }),
       });
       if (res.status === 429) {
         setMessage(RATE_LIMIT_ZH);

@@ -88,10 +88,17 @@ export function buildPublicPageUpsertFromReport(
   };
 }
 
+export type PublicPageWriteMode =
+  /** Normal user search: create or update, and publish if eligible. */
+  | "publish"
+  /** Registry retry: refresh an already published page only; never create or publish. */
+  | "refresh_published_only";
+
 export async function upsertCompanyPublicPage(
   supabase: SupabaseClient,
   report: RiskReport,
   fingerprint?: string,
+  mode: PublicPageWriteMode = "publish",
 ): Promise<{ upserted: boolean; skipped?: string; missingTable?: boolean }> {
   const built = buildPublicPageUpsertFromReport(report, fingerprint);
   if (!built) {
@@ -102,7 +109,7 @@ export async function upsertCompanyPublicPage(
 
   const { data: existing, error: existingErr } = await supabase
     .from(TABLE)
-    .select("slug")
+    .select("slug, published")
     .eq("company_key", page.company_key)
     .maybeSingle();
 
@@ -119,10 +126,17 @@ export async function upsertCompanyPublicPage(
     return { upserted: false, skipped: "lookup_error" };
   }
 
+  const existingPublished = existing ? existing.published === true : false;
+  if (mode === "refresh_published_only" && !existingPublished) {
+    return { upserted: false, skipped: "retry_not_published" };
+  }
+
   // Keep the first published slug stable; never overwrite a failed lookup into an existing page.
   const slugToUse = (existing?.slug as string | undefined) ?? page.slug;
   const payload = {
     ...page,
+    // A genuine user search publishes an eligible backfilled (unpublished) row.
+    published: mode === "publish" ? true : existingPublished,
     slug: slugToUse,
     updated_at: new Date().toISOString(),
   };
@@ -268,4 +282,70 @@ function normalizeRow(data: Record<string, unknown>): CompanyPublicPageRow {
     published: Boolean(data.published),
     source_fingerprint: (data.source_fingerprint as string | null) ?? null,
   };
+}
+
+const ORIGIN_TABLE = "company_public_page_quote_origins";
+
+/** Record that this fingerprint was searched from the quote confirm step. */
+export async function recordQuoteOrigin(
+  supabase: SupabaseClient,
+  fingerprint: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from(ORIGIN_TABLE)
+    .upsert({ fingerprint }, { onConflict: "fingerprint" });
+  if (error && !isMissingRelationError(error)) {
+    console.warn(
+      JSON.stringify({
+        event: "company_public_page_quote_origin_write_failed",
+        message: error.message,
+      }),
+    );
+  }
+}
+
+/** A genuine later user search of the same fingerprint clears the quote-origin flag. */
+export async function clearQuoteOrigin(
+  supabase: SupabaseClient,
+  fingerprint: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from(ORIGIN_TABLE)
+    .delete()
+    .eq("fingerprint", fingerprint);
+  if (error && !isMissingRelationError(error)) {
+    console.warn(
+      JSON.stringify({
+        event: "company_public_page_quote_origin_clear_failed",
+        message: error.message,
+      }),
+    );
+  }
+}
+
+/**
+ * True when the fingerprint is recorded as quote-origin. If the origin table is
+ * missing or unreadable, returns true (fail closed: a retry must not publish).
+ */
+export async function isQuoteOriginFingerprint(
+  supabase: SupabaseClient,
+  fingerprint: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from(ORIGIN_TABLE)
+    .select("fingerprint")
+    .eq("fingerprint", fingerprint)
+    .maybeSingle();
+  if (error) {
+    if (!isMissingRelationError(error)) {
+      console.warn(
+        JSON.stringify({
+          event: "company_public_page_quote_origin_read_failed",
+          message: error.message,
+        }),
+      );
+    }
+    return true;
+  }
+  return Boolean(data);
 }

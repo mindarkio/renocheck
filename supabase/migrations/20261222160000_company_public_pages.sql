@@ -66,3 +66,16 @@ revoke all on table public.company_public_pages from public, anon, authenticated
 revoke all on table public.company_public_page_aliases from public, anon, authenticated;
 grant select, insert, update, delete on table public.company_public_pages to service_role;
 grant select, insert, update, delete on table public.company_public_page_aliases to service_role;
+
+-- Search origin guard: fingerprints whose search came from the quote confirm step.
+-- A registry retry of such a fingerprint must not publish a page. A later genuine
+-- user search (no marker) of the same fingerprint clears the flag.
+create table public.company_public_page_quote_origins (
+  fingerprint text primary key check (fingerprint ~ '^[0-9a-f]{32}$'),
+  created_at timestamptz not null default now()
+);
+
+alter table public.company_public_page_quote_origins enable row level security;
+
+revoke all on table public.company_public_page_quote_origins from public, anon, authenticated;
+grant select, insert, update, delete on table public.company_public_page_quote_origins to service_role;

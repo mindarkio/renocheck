@@ -21,6 +21,26 @@
 --   /company/31329530-合創發展香港有限公司
 --   /company/52877849-合德工程有限公司
 --
+-- SAFEGUARD (point 2): old search_cache rows do not record whether the search
+-- came from a user or from the quote confirm step. Every backfilled row is
+-- therefore inserted with published = false. Unpublished rows are not shown on
+-- /company/[slug] and are not listed in the sitemap.
+--
+-- Manual review before publishing any backfilled row:
+--   1. Run this script (only after Aaron approves the migration and the backfill).
+--   2. List candidates:
+--        select slug, display_name, br_no, last_verified_at
+--        from public.company_public_pages where published = false order by slug;
+--   3. For each candidate, check that the company is a genuine user-searched
+--      company and not a name that only entered through a quote upload.
+--      If the source cannot be confirmed, leave it unpublished.
+--   4. Publish only approved rows:
+--        update public.company_public_pages
+--        set published = true, updated_at = now()
+--        where published = false and slug in ('<approved slug>', ...);
+--   A later genuine homepage search of an eligible company also publishes its
+--   unpublished row (explicit quote-marked searches and registry retries do not).
+--
 -- This script rebuilds the first batch from the latest qualifying search_cache
 -- row per company_key. It never writes signatory names, phones, ratings, or
 -- online discussion.
@@ -94,7 +114,7 @@ select
     '[]'::jsonb
   ) as legal_events,
   coalesce(created_at, now()) as last_verified_at,
-  true as published,
+  false as published, -- safeguard: unknown search source, pending manual review
   fingerprint as source_fingerprint
 from (
   select distinct on (
@@ -137,7 +157,8 @@ on conflict (company_key) do update set
   cr_icris_home_url = excluded.cr_icris_home_url,
   legal_events = excluded.legal_events,
   last_verified_at = excluded.last_verified_at,
-  published = true,
+  -- published is intentionally not changed on conflict: a rerun never publishes,
+  -- and never unpublishes a row a reviewer already approved.
   source_fingerprint = excluded.source_fingerprint,
   updated_at = now()
   -- slug intentionally not updated on conflict, so the first published URL stays fixed
@@ -160,7 +181,7 @@ select
   ) as alias_slug,
   p.slug as canonical_slug
 from public.company_public_pages p
-where p.published = true
+where true -- unpublished backfill rows get aliases too; unpublished pages stay 404
   and p.br_no is not null
   -- Skip empty aliases, and aliases that are already any page's canonical slug
   -- (a canonical URL must not redirect elsewhere).

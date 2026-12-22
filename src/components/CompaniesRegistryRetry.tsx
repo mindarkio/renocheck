@@ -59,7 +59,13 @@ export function CompaniesRegistryRetry({ report }: { report: RiskReport }) {
       const res = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(anonId ? { ...body, anonId } : body),
+        body: JSON.stringify({
+          ...body,
+          ...(anonId ? { anonId } : {}),
+          // Explicit marker: a retry repeats an earlier search and never
+          // creates or publishes a public company page by itself.
+          searchOrigin: "registry_retry",
+        }),
       });
       if (!res.ok) {
         setMessage(RETRY_FAILED_ZH);

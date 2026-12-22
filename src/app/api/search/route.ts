@@ -12,6 +12,7 @@ import {
   readRegisterPreviewCompanyName,
 } from "@/lib/register-preview";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
+import { readSearchOrigin } from "@/lib/company-public-pages/search-origin";
 
 /**
  * Register preview bucket (DEC-0015 rule 9). Same in-memory limiter and
@@ -21,32 +22,6 @@ import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admi
  */
 function registerPreviewAllowed(ip: string): boolean {
   return checkRateLimit(`register-preview:${ip}`, SEARCH_MAX_PER_WINDOW);
-}
-
-/**
- * True when a search was started from the quote flow (/quote...), where the
- * company name may have been extracted from an uploaded quotation. Those names
- * must not auto-publish a public company page. Uses the same-origin Referer,
- * which browsers send with the full path for same-origin fetches
- * (Referrer-Policy strict-origin-when-cross-origin). A missing or unparsable
- * Referer is treated as quote-origin (fail closed: no publish).
- */
-export function isQuoteOriginatedSearch(req: Request): boolean {
-  const referer = req.headers.get("referer");
-  if (!referer) return true;
-  let pathname: string;
-  try {
-    pathname = new URL(referer).pathname;
-  } catch {
-    return true;
-  }
-  let decoded = pathname;
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    // keep raw pathname
-  }
-  return /^\/quote(?:\/|$)/i.test(decoded);
 }
 
 function anonIdFromBody(body: unknown): string | null {
@@ -140,7 +115,7 @@ export async function POST(req: Request) {
     const result = await runSearchPipeline(input, {
       skipCache: refresh,
       anonId,
-      allowPublicCompanyPage: !isQuoteOriginatedSearch(req),
+      searchOrigin: readSearchOrigin(body),
     });
     console.info(
       JSON.stringify({

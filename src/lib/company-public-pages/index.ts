@@ -14,7 +14,13 @@ export {
   getPublishedCompanyPageBySlug,
   listPublishedCompanyPagesForSitemap,
   upsertCompanyPublicPage,
+  recordQuoteOrigin,
+  clearQuoteOrigin,
+  isQuoteOriginFingerprint,
 } from "./snapshot";
+export type { PublicPageWriteMode } from "./snapshot";
+export { readSearchOrigin } from "./search-origin";
+export type { SearchOrigin } from "./search-origin";
 export type {
   CompanyPublicLegalEvent,
   CompanyPublicPageRow,
