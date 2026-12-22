@@ -42,10 +42,11 @@ describe("/quote indexing", () => {
     expect(metadata.description).not.toMatch(/報價審核|人工智能|\bAI\b/);
   });
 
-  it("lists /quote in the sitemap and does not disallow it", () => {
-    const entry = sitemap().find((item) => item.url === `${getSiteUrl()}/quote`);
+  it("lists /quote in the sitemap and does not disallow it", async () => {
+    const entries = await sitemap();
+    const entry = entries.find((item) => item.url === `${getSiteUrl()}/quote`);
     expect(entry?.lastModified).toBe("2026-12-21");
-    const guide = sitemap().find((item) => item.url === `${getSiteUrl()}/guides/renovation-quotation-checklist`);
+    const guide = entries.find((item) => item.url === `${getSiteUrl()}/guides/renovation-quotation-checklist`);
     expect(guide).toBeDefined();
     expect(entry?.url.endsWith("/quote")).toBe(true);
 

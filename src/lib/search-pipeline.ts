@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RiskReport } from "./report-schema";
 import type { NormalizedSearchInput } from "./normalize-search-input";
 import { normalizeHongKongPhone } from "./normalize-phone";
@@ -53,6 +54,13 @@ import { summaryZhForLegalLookupDegraded } from "./search-pipeline-legal-summary
 import { isLegalEventsEnabled } from "./legal-events-config";
 import { lookupCompaniesRegistryForSearch } from "./cr-registry-lookup";
 import { isSyntheticProbeTerm } from "./synthetic-probe";
+import {
+  clearQuoteOrigin,
+  isQuoteOriginFingerprint,
+  recordQuoteOrigin,
+  upsertCompanyPublicPage,
+} from "./company-public-pages";
+import type { SearchOrigin } from "./company-public-pages/search-origin";
 
 export type SearchPipelineResult = {
   fingerprint: string;
@@ -79,6 +87,12 @@ export type SearchPipelineOptions = {
   skipCache?: boolean;
   /** Random browser id. Omitted for ZZQ probes and when the column is absent. */
   anonId?: string | null;
+  /**
+   * Explicit origin from the request marker. "quote" never publishes and is
+   * recorded; "registry_retry" only refreshes an already published page and
+   * never publishes a quote-origin fingerprint; "user" (default) may publish.
+   */
+  searchOrigin?: SearchOrigin;
 };
 
 function searchEventAnonId(
@@ -88,6 +102,47 @@ function searchEventAnonId(
   if (!anonId) return null;
   if (isSyntheticProbeTerm(input.companyName ?? "")) return null;
   return anonId;
+}
+
+
+/**
+ * Public company page write for one search, honouring the explicit origin.
+ * Never throws: missing tables or write errors must not break search.
+ */
+async function syncPublicCompanyPage(
+  supabase: SupabaseClient,
+  report: RiskReport,
+  fingerprint: string,
+  origin: SearchOrigin,
+): Promise<void> {
+  try {
+    if (origin === "quote") {
+      await recordQuoteOrigin(supabase, fingerprint);
+      return;
+    }
+    if (origin === "registry_retry") {
+      if (await isQuoteOriginFingerprint(supabase, fingerprint)) return;
+      await upsertCompanyPublicPage(
+        supabase,
+        report,
+        fingerprint,
+        "refresh_published_only",
+      );
+      return;
+    }
+    // Only a successful (non-degraded) user lookup counts as a genuine search.
+    if (!isReportLookupDegraded(report)) {
+      await clearQuoteOrigin(supabase, fingerprint);
+    }
+    await upsertCompanyPublicPage(supabase, report, fingerprint, "publish");
+  } catch (err) {
+    console.warn(
+      JSON.stringify({
+        event: "company_public_page_upsert_skipped",
+        message: err instanceof Error ? err.message : String(err),
+      }),
+    );
+  }
 }
 
 export async function runSearchPipeline(
@@ -122,6 +177,14 @@ export async function runSearchPipeline(
         fingerprint,
         true,
         searchEventAnonId(input, options?.anonId),
+      );
+      // A cache hit is still a search: a genuine user search may publish an
+      // eligible company that was first seen through a quote confirmation.
+      await syncPublicCompanyPage(
+        supabase,
+        cached,
+        fingerprint,
+        options?.searchOrigin ?? "user",
       );
       return {
         fingerprint,
@@ -404,6 +467,16 @@ export async function runSearchPipeline(
     ttlMs: lookupDegraded ? LEGAL_LOOKUP_DEGRADED_CACHE_TTL_MS : undefined,
     skipIfHealthyCacheExists: lookupDegraded,
   });
+
+  // Stage-one public company pages, honouring the explicit search origin.
+  // Missing table must not break search or reports.
+  await syncPublicCompanyPage(
+    supabase,
+    validated,
+    fingerprint,
+    options?.searchOrigin ?? "user",
+  );
+
   await logSearchEvent(
     supabase,
     fingerprint,

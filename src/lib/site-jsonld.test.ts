@@ -54,9 +54,9 @@ describe("FAQ service-area item", () => {
 });
 
 describe("sitemap content dates", () => {
-  it("sets lastModified on the home, about, and faq pages to the copy change date", () => {
+  it("sets lastModified on the home, about, and faq pages to the copy change date", async () => {
     const dates = new Map(
-      sitemap().map((entry) => {
+      (await sitemap()).map((entry) => {
         const pathname = new URL(entry.url).pathname;
         return [pathname === "" ? "/" : pathname, entry.lastModified] as const;
       }),

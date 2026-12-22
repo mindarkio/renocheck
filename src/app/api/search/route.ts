@@ -12,6 +12,7 @@ import {
   readRegisterPreviewCompanyName,
 } from "@/lib/register-preview";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
+import { readSearchOrigin } from "@/lib/company-public-pages/search-origin";
 
 /**
  * Register preview bucket (DEC-0015 rule 9). Same in-memory limiter and
@@ -114,6 +115,7 @@ export async function POST(req: Request) {
     const result = await runSearchPipeline(input, {
       skipCache: refresh,
       anonId,
+      searchOrigin: readSearchOrigin(body),
     });
     console.info(
       JSON.stringify({
