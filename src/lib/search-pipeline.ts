@@ -53,6 +53,7 @@ import { summaryZhForLegalLookupDegraded } from "./search-pipeline-legal-summary
 import { isLegalEventsEnabled } from "./legal-events-config";
 import { lookupCompaniesRegistryForSearch } from "./cr-registry-lookup";
 import { isSyntheticProbeTerm } from "./synthetic-probe";
+import { upsertCompanyPublicPage } from "./company-public-pages";
 
 export type SearchPipelineResult = {
   fingerprint: string;
@@ -404,6 +405,20 @@ export async function runSearchPipeline(
     ttlMs: lookupDegraded ? LEGAL_LOOKUP_DEGRADED_CACHE_TTL_MS : undefined,
     skipIfHealthyCacheExists: lookupDegraded,
   });
+
+  // Stage-one public company pages: only on successful non-degraded lookups that qualify.
+  // Missing table must not break search or reports.
+  try {
+    await upsertCompanyPublicPage(supabase, validated, fingerprint);
+  } catch (err) {
+    console.warn(
+      JSON.stringify({
+        event: "company_public_page_upsert_skipped",
+        message: err instanceof Error ? err.message : String(err),
+      }),
+    );
+  }
+
   await logSearchEvent(
     supabase,
     fingerprint,

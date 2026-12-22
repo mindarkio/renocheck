@@ -99,8 +99,8 @@ describe("2026-10-23 SEO guides", () => {
     }
   });
 
-  it("lists the guides in the sitemap and llms.txt without a blacklist site", () => {
-    const entries = sitemap();
+  it("lists the guides in the sitemap and llms.txt without a blacklist site", async () => {
+    const entries = await sitemap();
     for (const item of NEW_GUIDES) {
       const entry = entries.find(
         (row) => row.url === `${getSiteUrl()}/guides/${item.slug}`,
@@ -118,8 +118,8 @@ describe("2026-10-23 SEO guides", () => {
     expect(text).not.toMatch(/黑店網|blacklist\./i);
   });
 
-  it("has no duplicate sitemap or llms.txt URLs and /guides is never older than a guide", () => {
-    const entries = sitemap();
+  it("has no duplicate sitemap or llms.txt URLs and /guides is never older than a guide", async () => {
+    const entries = await sitemap();
     const urls = entries.map((row) => row.url);
     expect(new Set(urls).size).toBe(urls.length);
     const hub = entries.find((row) => row.url === `${getSiteUrl()}/guides`);
@@ -218,7 +218,7 @@ describe("2026-10-23 SEO guides", () => {
     expect(quotes).toHaveLength(3);
   });
 
-  it("locks the 2026-11-06 quotation guide copy and FAQ JSON-LD", () => {
+  it("locks the 2026-11-06 quotation guide copy and FAQ JSON-LD", async () => {
     const guide = getGuide("how-to-read-renovation-quotation");
     expect(guide).toBeDefined();
     if (!guide) return;
@@ -263,7 +263,7 @@ describe("2026-10-23 SEO guides", () => {
     expect(LLMS_TXT).toContain(
       `https://renocheck.homes/guides/${guide.slug} — ${guide.title}`,
     );
-    const entry = sitemap().find(
+    const entry = (await sitemap()).find(
       (row) => row.url === `${getSiteUrl()}/guides/${guide.slug}`,
     );
     expect(entry?.lastModified).toBe("2026-11-06");

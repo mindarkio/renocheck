@@ -5,8 +5,8 @@ import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
 
 describe("admin indexing", () => {
-  it("sitemap excludes /admin", () => {
-    const entries = sitemap();
+  it("sitemap excludes /admin", async () => {
+    const entries = await sitemap();
     const urls = entries.map((e) => e.url);
     expect(urls.some((u) => u.includes("/admin"))).toBe(false);
   });
