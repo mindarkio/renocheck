@@ -45,3 +45,26 @@ describe("company public page slug", () => {
     expect(slugifyMwcRegistrationNo("MWC 796/2013")).toBe("MWC-796-2013");
   });
 });
+
+describe("company public page slug character rules", () => {
+  const SLUG_RE =
+    /^[A-Za-z0-9㐀-䶿一-鿿豈-﫿][A-Za-z0-9㐀-䶿一-鿿豈-﫿._-]{0,119}$/;
+
+  it("keeps CJK Extension A characters used by real company names", () => {
+    const slug = buildCompanySlug({
+      displayName: "雅䤾室內設計有限公司",
+      brNo: "38688543",
+    });
+    expect(slug).toBe("38688543-雅䤾室內設計有限公司");
+    expect(SLUG_RE.test(slug)).toBe(true);
+  });
+
+  it("folds fullwidth Latin and digits to ASCII", () => {
+    const slug = buildCompanySlug({
+      displayName: "ＡＴ ＣＲＥＡＴＩＯＮＳ ＬＩＭＩＴＥＤ",
+      brNo: "５９４７８７１３",
+    });
+    expect(slug).toBe("59478713-AT-CREATIONS-LIMITED");
+    expect(SLUG_RE.test(slug)).toBe(true);
+  });
+});

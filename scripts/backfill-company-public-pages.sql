@@ -48,19 +48,20 @@ insert into public.company_public_pages (
 )
 select
   left(
-    (report->'official'->'companiesRegistry'->>'brNo')
-      || '-'
-      || regexp_replace(
-           regexp_replace(
-             regexp_replace(report->'entity'->>'displayName', '[（(）)]', '', 'g'),
-             '\s+',
-             '-',
-             'g'
-           ),
-           '[^[:alnum:].\-一-龥]',
-           '',
-           'g'
-         ),
+    rtrim(
+      (report->'official'->'companiesRegistry'->>'brNo')
+        || '-'
+        || btrim(
+        regexp_replace(
+          regexp_replace(
+            regexp_replace(
+              regexp_replace(normalize(report->'entity'->>'displayName', NFKC), '[（(）)]', '', 'g'),
+              '\s+', '-', 'g'),
+            '[^A-Za-z0-9.\-㐀-䶿一-鿿豈-﫿]', '', 'g'),
+          '-+', '-', 'g'),
+        '-.'),
+      '-.'
+    ),
     120
   ) as slug,
   'br:' || (report->'official'->'companiesRegistry'->>'brNo') as company_key,
@@ -146,22 +147,43 @@ on conflict (company_key) do update set
 insert into public.company_public_page_aliases (alias_slug, canonical_slug)
 select
   left(
-    regexp_replace(
-      regexp_replace(
-        regexp_replace(p.display_name, '[（(）)]', '', 'g'),
-        '\s+',
-        '-',
-        'g'
-      ),
-      '[^[:alnum:].\-一-龥]',
-      '',
-      'g'
-    ),
+    btrim(
+        regexp_replace(
+          regexp_replace(
+            regexp_replace(
+              regexp_replace(normalize(p.display_name, NFKC), '[（(）)]', '', 'g'),
+              '\s+', '-', 'g'),
+            '[^A-Za-z0-9.\-㐀-䶿一-鿿豈-﫿]', '', 'g'),
+          '-+', '-', 'g'),
+        '-.'),
     120
   ) as alias_slug,
   p.slug as canonical_slug
 from public.company_public_pages p
 where p.published = true
   and p.br_no is not null
+  -- Skip empty aliases, and aliases that are already any page's canonical slug
+  -- (a canonical URL must not redirect elsewhere).
+  and length(left(btrim(
+        regexp_replace(
+          regexp_replace(
+            regexp_replace(
+              regexp_replace(normalize(p.display_name, NFKC), '[（(）)]', '', 'g'),
+              '\s+', '-', 'g'),
+            '[^A-Za-z0-9.\-㐀-䶿一-鿿豈-﫿]', '', 'g'),
+          '-+', '-', 'g'),
+        '-.'), 120)) > 0
+  and not exists (
+    select 1 from public.company_public_pages c
+    where c.slug = left(btrim(
+        regexp_replace(
+          regexp_replace(
+            regexp_replace(
+              regexp_replace(normalize(p.display_name, NFKC), '[（(）)]', '', 'g'),
+              '\s+', '-', 'g'),
+            '[^A-Za-z0-9.\-㐀-䶿一-鿿豈-﫿]', '', 'g'),
+          '-+', '-', 'g'),
+        '-.'), 120)
+  )
 on conflict (alias_slug) do update set canonical_slug = excluded.canonical_slug
 where public.company_public_page_aliases.alias_slug <> excluded.canonical_slug;

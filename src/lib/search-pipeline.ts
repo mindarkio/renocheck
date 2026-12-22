@@ -80,6 +80,11 @@ export type SearchPipelineOptions = {
   skipCache?: boolean;
   /** Random browser id. Omitted for ZZQ probes and when the column is absent. */
   anonId?: string | null;
+  /**
+   * Public company pages: false when the searched name came from a quote upload
+   * (quote analysis confirm step). Those names must not auto-publish a page.
+   */
+  allowPublicCompanyPage?: boolean;
 };
 
 function searchEventAnonId(
@@ -409,7 +414,9 @@ export async function runSearchPipeline(
   // Stage-one public company pages: only on successful non-degraded lookups that qualify.
   // Missing table must not break search or reports.
   try {
-    await upsertCompanyPublicPage(supabase, validated, fingerprint);
+    if (options?.allowPublicCompanyPage !== false) {
+      await upsertCompanyPublicPage(supabase, validated, fingerprint);
+    }
   } catch (err) {
     console.warn(
       JSON.stringify({

@@ -23,6 +23,32 @@ function registerPreviewAllowed(ip: string): boolean {
   return checkRateLimit(`register-preview:${ip}`, SEARCH_MAX_PER_WINDOW);
 }
 
+/**
+ * True when a search was started from the quote flow (/quote...), where the
+ * company name may have been extracted from an uploaded quotation. Those names
+ * must not auto-publish a public company page. Uses the same-origin Referer,
+ * which browsers send with the full path for same-origin fetches
+ * (Referrer-Policy strict-origin-when-cross-origin). A missing or unparsable
+ * Referer is treated as quote-origin (fail closed: no publish).
+ */
+export function isQuoteOriginatedSearch(req: Request): boolean {
+  const referer = req.headers.get("referer");
+  if (!referer) return true;
+  let pathname: string;
+  try {
+    pathname = new URL(referer).pathname;
+  } catch {
+    return true;
+  }
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    // keep raw pathname
+  }
+  return /^\/quote(?:\/|$)/i.test(decoded);
+}
+
 function anonIdFromBody(body: unknown): string | null {
   if (typeof body !== "object" || body === null || !("anonId" in body)) {
     return null;
@@ -114,6 +140,7 @@ export async function POST(req: Request) {
     const result = await runSearchPipeline(input, {
       skipCache: refresh,
       anonId,
+      allowPublicCompanyPage: !isQuoteOriginatedSearch(req),
     });
     console.info(
       JSON.stringify({

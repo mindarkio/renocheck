@@ -11,7 +11,7 @@ import {
 import { pageMetadata } from "@/lib/site-metadata";
 
 const SLUG_RE =
-  /^[A-Za-z0-9一-鿿][A-Za-z0-9一-鿿._-]{0,119}$/;
+  /^[A-Za-z0-9㐀-䶿一-鿿豈-﫿][A-Za-z0-9㐀-䶿一-鿿豈-﫿._-]{0,119}$/;
 
 type PageProps = {
   params: Promise<{ slug: string }>;

@@ -28,47 +28,10 @@ create table public.company_public_pages (
   updated_at timestamptz not null default now(),
   constraint company_public_pages_slug_unique unique (slug),
   constraint company_public_pages_company_key_unique unique (company_key),
-  constraint company_public_pages_slug_len check (
-    char_length(slug) >= 1 and char_length(slug) <= 120
-  ),
-  constraint company_public_pages_slug_safe check (
-    slug !~ '[/?#\s]' and slug !~ '^[-.]' and slug !~ '[-.]
-  constraint company_public_pages_legal_events_is_array check (jsonb_typeof(legal_events) = 'array'),
-  constraint company_public_pages_legal_events_size check (char_length(legal_events::text) <= 20000),
-  constraint company_public_pages_has_official check (
-    mwc_matched or cr_matched or jsonb_array_length(legal_events) > 0
-  )
-);
-
-create index company_public_pages_published_verified_idx
-  on public.company_public_pages (published, last_verified_at desc)
-  where published = true;
-
-create table public.company_public_page_aliases (
-  alias_slug text not null,
-  canonical_slug text not null references public.company_public_pages (slug) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (alias_slug),
-  constraint company_public_page_aliases_slug_len check (
-    char_length(alias_slug) >= 1 and char_length(alias_slug) <= 120
-  ),
-  constraint company_public_page_aliases_slug_safe check (
-    alias_slug !~ '[/?#\s]' and alias_slug !~ '^[-.]' and alias_slug !~ '[-.]
-  constraint company_public_page_aliases_not_self check (alias_slug <> canonical_slug)
-);
-
-create index company_public_page_aliases_canonical_idx
-  on public.company_public_page_aliases (canonical_slug);
-
-alter table public.company_public_pages enable row level security;
-alter table public.company_public_page_aliases enable row level security;
-
--- Public reads happen server-side with the service role only. No anon/authenticated policies.
-revoke all on table public.company_public_pages from public, anon, authenticated;
-revoke all on table public.company_public_page_aliases from public, anon, authenticated;
-grant select, insert, update, delete on table public.company_public_pages to service_role;
-grant select, insert, update, delete on table public.company_public_page_aliases to service_role;
-
+  -- Same shape as the app route guard SLUG_RE: ASCII letters/digits or CJK
+  -- (Unified, Extension A, Compatibility Ideographs), then those plus . _ -
+  constraint company_public_pages_slug_format check (
+    slug ~ '^[A-Za-z0-9㐀-䶿一-鿿豈-﫿][A-Za-z0-9㐀-䶿一-鿿豈-﫿._-]{0,119}$'
   ),
   constraint company_public_pages_legal_events_is_array check (jsonb_typeof(legal_events) = 'array'),
   constraint company_public_pages_legal_events_size check (char_length(legal_events::text) <= 20000),
@@ -83,62 +46,11 @@ create index company_public_pages_published_verified_idx
 
 create table public.company_public_page_aliases (
   alias_slug text not null,
-  canonical_slug text not null references public.company_public_pages (slug) on delete cascade,
+  canonical_slug text not null references public.company_public_pages (slug) on update cascade on delete cascade,
   created_at timestamptz not null default now(),
   primary key (alias_slug),
   constraint company_public_page_aliases_slug_format check (
-    alias_slug ~ '^[A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff._-]{0,119}$'
-  ),
-  constraint company_public_page_aliases_not_self check (alias_slug <> canonical_slug)
-);
-
-create index company_public_page_aliases_canonical_idx
-  on public.company_public_page_aliases (canonical_slug);
-
-alter table public.company_public_pages enable row level security;
-alter table public.company_public_page_aliases enable row level security;
-
--- Public reads happen server-side with the service role only. No anon/authenticated policies.
-revoke all on table public.company_public_pages from public, anon, authenticated;
-revoke all on table public.company_public_page_aliases from public, anon, authenticated;
-grant select, insert, update, delete on table public.company_public_pages to service_role;
-grant select, insert, update, delete on table public.company_public_page_aliases to service_role;
-
-  ),
-  constraint company_public_page_aliases_not_self check (alias_slug <> canonical_slug)
-);
-
-create index company_public_page_aliases_canonical_idx
-  on public.company_public_page_aliases (canonical_slug);
-
-alter table public.company_public_pages enable row level security;
-alter table public.company_public_page_aliases enable row level security;
-
--- Public reads happen server-side with the service role only. No anon/authenticated policies.
-revoke all on table public.company_public_pages from public, anon, authenticated;
-revoke all on table public.company_public_page_aliases from public, anon, authenticated;
-grant select, insert, update, delete on table public.company_public_pages to service_role;
-grant select, insert, update, delete on table public.company_public_page_aliases to service_role;
-
-  ),
-  constraint company_public_pages_legal_events_is_array check (jsonb_typeof(legal_events) = 'array'),
-  constraint company_public_pages_legal_events_size check (char_length(legal_events::text) <= 20000),
-  constraint company_public_pages_has_official check (
-    mwc_matched or cr_matched or jsonb_array_length(legal_events) > 0
-  )
-);
-
-create index company_public_pages_published_verified_idx
-  on public.company_public_pages (published, last_verified_at desc)
-  where published = true;
-
-create table public.company_public_page_aliases (
-  alias_slug text not null,
-  canonical_slug text not null references public.company_public_pages (slug) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (alias_slug),
-  constraint company_public_page_aliases_slug_format check (
-    alias_slug ~ '^[A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff._-]{0,119}$'
+    alias_slug ~ '^[A-Za-z0-9㐀-䶿一-鿿豈-﫿][A-Za-z0-9㐀-䶿一-鿿豈-﫿._-]{0,119}$'
   ),
   constraint company_public_page_aliases_not_self check (alias_slug <> canonical_slug)
 );
