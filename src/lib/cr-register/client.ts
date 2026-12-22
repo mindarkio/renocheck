@@ -82,8 +82,20 @@ export function isCrHtmlNoResultPage(
   if (!trimmed.startsWith("<!") && !trimmed.toLowerCase().startsWith("<html")) {
     return false;
   }
-  if (HTML_NOT_A_NO_RESULT_RE.test(body)) return false;
+  // The live 400 shell (2026-12-21) is served from CR's shared error template:
+  // meta "Maintenance Page For CR Portal", /maintenance_page/ assets and
+  // maintenance_cn / maintenance_zh ids. Those fixed template strings are not a
+  // maintenance notice, so ignore them before looking for gateway wording.
+  if (HTML_NOT_A_NO_RESULT_RE.test(stripCrErrorTemplateChrome(body))) return false;
   return HTML_NO_RESULT_MARKERS.every((marker) => body.includes(marker));
+}
+
+const CR_ERROR_TEMPLATE_CHROME_RE =
+  /Maintenance Page For CR Portal|\/?maintenance_page\/|maintenance_(?:cn|zh)/gi;
+
+/** Remove the fixed CR error-template strings that merely contain "maintenance". */
+export function stripCrErrorTemplateChrome(body: string): string {
+  return body.replace(CR_ERROR_TEMPLATE_CHROME_RE, " ");
 }
 
 /** Query values that cannot form a malformed filter (see PLAIN_* above). */

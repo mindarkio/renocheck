@@ -485,3 +485,42 @@ describe("search analytics aggregation", () => {
     expect(result.kpi.crMatchedPct).toBe(100);
   });
 });
+
+describe("Companies Registry lookup failure is not 搵唔到", () => {
+  const now = new Date("2026-12-21T04:00:00.000Z");
+  const events: SearchEventRow[] = ["fp-failed", "fp-timeout", "fp-none", "fp-old"].map(
+    (fingerprint, i) => ({
+      fingerprint,
+      cache_hit: false,
+      created_at: `2026-12-21T0${i}:00:00.000Z`,
+    }),
+  );
+  const base = {
+    match_type: "company_name",
+    outcome: "user_only",
+    matched_name: null,
+    cr_matched: "false",
+  };
+  const cache: SearchCacheAnalyticsRow[] = [
+    { ...base, fingerprint: "fp-failed", term: "峰匠室內設計", cr_lookup_status: "error" },
+    { ...base, fingerprint: "fp-timeout", term: "秋記裝修", cr_lookup_status: "timeout" },
+    { ...base, fingerprint: "fp-none", term: "查過冇對中公司", cr_lookup_status: "ok" },
+    { ...base, fingerprint: "fp-old", term: "舊報告公司" },
+  ];
+
+  it("reads lookupStatus in the select", () => {
+    expect(SEARCH_CACHE_ANALYTICS_SELECT).toContain(
+      "cr_lookup_status:report->official->companiesRegistry->>lookupStatus",
+    );
+  });
+
+  it("excludes error and timeout lookups from the 搵唔到 count and view", () => {
+    const result = aggregateSearchAnalytics(events, cache, now, 30);
+    expect(result.kpi.noMatchCount).toBe(2);
+    expect(result.views.none.map((t) => t.term).sort()).toEqual(
+      ["查過冇對中公司", "舊報告公司"].sort(),
+    );
+    const failed = result.terms.filter((t) => t.crLookupFailed).map((t) => t.term).sort();
+    expect(failed).toEqual(["峰匠室內設計", "秋記裝修"].sort());
+  });
+});

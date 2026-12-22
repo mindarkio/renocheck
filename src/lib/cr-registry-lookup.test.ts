@@ -605,3 +605,80 @@ describe("C.2c gating with lookup output", () => {
     expect(shouldShowMwcMissFallbackNote(withoutCr)).toBe(true);
   });
 });
+
+describe("prefix lookup errors still try shorter prefixes", () => {
+  const zhRow = (zh: string, brn = "C2222222"): CrApiLocalRow => ({
+    Brn: brn,
+    English_Company_Name: "NULL",
+    Chinese_Company_Name: zh,
+    Company_Type: "Private company limited by shares",
+    Date_of_Incorporation: "01-01-2020",
+    Address_of_Registered_Office: "HK",
+  });
+
+  it("first prefix errors, a shorter prefix matches → matched", async () => {
+    searchCrLocalByNameBeginsWith.mockImplementation(async (prefix: string) => {
+      if (prefix === "合成測試") return { kind: "error", message: "http_503" };
+      return { kind: "rows", rows: [zhRow("合成測試有限公司")] };
+    });
+    const label = "合成測試有限公司";
+    const official = await lookupCompaniesRegistryForSearch(
+      companyNameOnlySearchInput(label),
+      label,
+      null,
+    );
+    expect(searchCrLocalByNameBeginsWith.mock.calls.map((c) => c[0])).toEqual([
+      "合成測試",
+      "合成測試有限公司",
+    ]);
+    expect(official.lookupStatus).toBe("ok");
+    expect(official.matched).toBe(true);
+  });
+
+  it("first prefix times out and shorter prefixes find nothing → timeout, not not-found", async () => {
+    searchCrLocalByNameBeginsWith.mockImplementation(async (prefix: string) => {
+      if (prefix === "合成測試") return { kind: "error", message: "timeout" };
+      return { kind: "no_result" };
+    });
+    const label = "合成測試有限公司";
+    const official = await lookupCompaniesRegistryForSearch(
+      companyNameOnlySearchInput(label),
+      label,
+      null,
+    );
+    expect(searchCrLocalByNameBeginsWith).toHaveBeenCalledTimes(2);
+    expect(official.lookupStatus).toBe("timeout");
+    expect(official.hints).not.toContain("not_found_in_active_list");
+  });
+
+  it("first prefix errors and shorter prefixes find nothing → error, not not-found", async () => {
+    searchCrLocalByNameBeginsWith.mockImplementation(async (prefix: string) => {
+      if (prefix === "合成測試") return { kind: "error", message: "http_502" };
+      return { kind: "no_result" };
+    });
+    const label = "合成測試有限公司";
+    const official = await lookupCompaniesRegistryForSearch(
+      companyNameOnlySearchInput(label),
+      label,
+      null,
+    );
+    expect(searchCrLocalByNameBeginsWith).toHaveBeenCalledTimes(2);
+    expect(official.lookupStatus).toBe("error");
+    expect(official.hints).not.toContain("not_found_in_active_list");
+  });
+
+  it("first prefix no_result and a later prefix errors → error, not not-found", async () => {
+    searchCrLocalByNameBeginsWith.mockImplementation(async (prefix: string) => {
+      if (prefix === "合成測試") return { kind: "no_result" };
+      return { kind: "error", message: "http_429" };
+    });
+    const label = "合成測試有限公司";
+    const official = await lookupCompaniesRegistryForSearch(
+      companyNameOnlySearchInput(label),
+      label,
+      null,
+    );
+    expect(official.lookupStatus).toBe("error");
+    expect(official.hints).not.toContain("not_found_in_active_list");
+  });
+});

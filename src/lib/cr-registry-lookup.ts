@@ -174,6 +174,8 @@ async function resolveNamePrefixes(
 
   const prefixCache = new Map<string, CrLocalSearchResult>();
   let candidates: CrApiLocalRow[] | null = null;
+  /** First real lookup failure (timeout, 5xx, 429, WAF…). Not the ambiguous non-plain HTML 400. */
+  let earlierFailure: string | null = null;
 
   const takePick = (pick: CrPickResult): CrMappedSnapshot | undefined => {
     if (pick === "ambiguous") return ambiguousCrSnapshot(retrievedAt);
@@ -191,7 +193,9 @@ async function resolveNamePrefixes(
     if (res.kind === "error") {
       // Ambiguous HTML 400 for a non-plain prefix: unknown, never not-found.
       if (res.message === "http_400_html") continue;
-      return toDegraded(res.message);
+      // A failed prefix says nothing about shorter prefixes: keep trying them.
+      earlierFailure ??= res.message;
+      continue;
     }
     if (res.kind === "no_result") {
       continue;
@@ -204,7 +208,8 @@ async function resolveNamePrefixes(
     const res = await fetchPrefixCached(prefix, prefixCache, deadlineMs, stats);
     if (res.kind === "error") {
       if (res.message === "http_400_html") continue;
-      return toDegraded(res.message);
+      earlierFailure ??= res.message;
+      continue;
     }
     if (res.kind === "rows") {
       const done = takePick(pickMatchedRows(res.rows, searchLabelUsed));
@@ -215,6 +220,12 @@ async function resolveNamePrefixes(
   if (candidates) {
     const snapshot = candidateCrSnapshot(candidates, retrievedAt);
     if (snapshot) return { kind: "snapshot", snapshot };
+  }
+
+  // Nothing matched. If any prefix lookup failed, this is a failed lookup,
+  // never "looked up, no match".
+  if (earlierFailure !== null) {
+    return toDegraded(earlierFailure);
   }
 
   // Untried variants (beyond the cap) are literal extensions of the shorter
