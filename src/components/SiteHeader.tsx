@@ -33,7 +33,7 @@ function buildNav(upload: boolean, signedIn: boolean): NavItem[] {
   if (upload) {
     const guidesAt = items.findIndex((item) => item.href === "/guides");
     items.splice(guidesAt + 1, 0, {
-      href: "/quote/upload",
+      href: "/quote",
       label: HEADER_UPLOAD_ZH,
       // Hidden below lg so the existing row does not overflow. The phone sheet still lists it.
       desktopClass: "hidden lg:inline-flex",

@@ -37,7 +37,6 @@ describe("quote analysis hardening", () => {
       "/account",
       "/account/:path*",
       "/login",
-      "/quote/upload",
       "/api/auth/:path*",
       "/api/quote/:path*",
     ]) {

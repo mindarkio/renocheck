@@ -54,7 +54,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
           </p>
         )}
         <p className="mt-6 text-sm">
-          <Link href="/quote" className={`inline-flex min-h-11 items-center ${contentLinkClass}`}>
+          <Link href="/guides/renovation-quotation-checklist" className={`inline-flex min-h-11 items-center ${contentLinkClass}`}>
             {QUOTE_GUIDE_LINK_ZH}
           </Link>
         </p>

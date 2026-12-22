@@ -49,8 +49,8 @@ describe("anonymous IP allowance", () => {
     await takeAnonymousQuoteSlot("2001:db8:1:2:aaaa::1", {}, late);
     await takeAnonymousQuoteSlot("2001:db8:1:2:bbbb::9", {}, new Date("2026-10-28T16:00:01Z"));
     expect(takeAuthRateLimit.mock.calls.map((call) => (call as unknown as [{ key: string; limit: number; windowMs: number }])[0])).toEqual([
-      { key: "quote-anon:2026-10-28:2001:0db8:0001:0002::/64", limit: 2, windowMs: 1_000 },
-      { key: "quote-anon:2026-10-29:2001:0db8:0001:0002::/64", limit: 2, windowMs: 86_399_000 },
+      { key: "quote-anon:2026-10-28:2001:0db8:0001:0002::/64", limit: 1, windowMs: 1_000 },
+      { key: "quote-anon:2026-10-29:2001:0db8:0001:0002::/64", limit: 1, windowMs: 86_399_000 },
     ]);
   });
 });

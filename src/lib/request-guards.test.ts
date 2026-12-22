@@ -19,7 +19,7 @@ describe("sameOrigin", () => {
 
 describe("safeNextPath", () => {
   it("keeps same-site paths with query and hash", () => {
-    expect(safeNextPath("/quote/upload")).toBe("/quote/upload");
+    expect(safeNextPath("/quote")).toBe("/quote");
     expect(safeNextPath("/account?x=1#top")).toBe("/account?x=1#top");
   });
 
@@ -36,14 +36,14 @@ describe("safeNextPath", () => {
       "/./..//evil.example",
       "/a/../..//evil.example",
     ]) {
-      expect(safeNextPath(raw)).toBe("/quote/upload");
+      expect(safeNextPath(raw)).toBe("/quote");
     }
   });
 
   it("rejects control characters the URL parser strips", () => {
     for (const ch of ["\t", "\n", "\r", "\u0000", "\u007f", " "]) {
-      expect(safeNextPath(`/${ch}/evil.example`)).toBe("/quote/upload");
+      expect(safeNextPath(`/${ch}/evil.example`)).toBe("/quote");
     }
-    expect(safeNextPath(`/${"a".repeat(600)}`)).toBe("/quote/upload");
+    expect(safeNextPath(`/${"a".repeat(600)}`)).toBe("/quote");
   });
 });

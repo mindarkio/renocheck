@@ -71,7 +71,7 @@ export default async function QuoteAnalysisResultPage({ params }: PageProps) {
           <ContentPageTitle>{QUOTE_RESULT_TITLE_ZH}</ContentPageTitle>
           <ContentPageLead>{QUOTE_UNAVAILABLE_ZH}</ContentPageLead>
           <p className="mt-6 text-sm">
-            <Link href="/quote" className={`inline-flex min-h-11 items-center ${contentLinkClass}`}>
+            <Link href="/guides/renovation-quotation-checklist" className={`inline-flex min-h-11 items-center ${contentLinkClass}`}>
               {QUOTE_GUIDE_LINK_ZH}
             </Link>
           </p>
@@ -141,7 +141,7 @@ export default async function QuoteAnalysisResultPage({ params }: PageProps) {
           </>
         )}
         <p className="mt-6 text-sm">
-          <Link href="/quote" className={`inline-flex min-h-11 items-center ${contentLinkClass}`}>
+          <Link href="/guides/renovation-quotation-checklist" className={`inline-flex min-h-11 items-center ${contentLinkClass}`}>
             {QUOTE_GUIDE_LINK_ZH}
           </Link>
         </p>

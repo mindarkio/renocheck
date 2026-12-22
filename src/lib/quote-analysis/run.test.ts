@@ -32,8 +32,7 @@ function harness(model?: () => Promise<unknown>) {
     runQuoteAnalysis({
       userId: USER,
       acknowledged: true,
-      mediaType: "application/pdf",
-      bytes: PDF,
+      files: [{ bytes: PDF, mediaType: "application/pdf" }],
       ip: "203.0.113.70",
       env,
       now: 1_000,
@@ -49,7 +48,7 @@ describe("runQuoteAnalysis", () => {
 
   it("rejects an invalid PDF before reserving quota", async () => {
     const h = harness();
-    const res = await h.run({ bytes: new TextEncoder().encode("not a pdf") });
+    const res = await h.run({ files: [{ bytes: new TextEncoder().encode("not a pdf"), mediaType: "application/pdf" }] });
     expect(res.status).toBe(400);
     expect(h.begin).not.toHaveBeenCalled();
     expect(h.modelFn).not.toHaveBeenCalled();

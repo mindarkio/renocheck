@@ -50,7 +50,8 @@ Identical queries may return a cached report snapshot for about **7 days**; see 
 - /checklist — questions and checks before signing a renovation contract
 - /limitations — what a Renocheck report does and does not cover (8 limits)
 - /faq — frequently asked questions
-- /quote — guide to what a renovation quotation should state (does not judge price)
+- /quote — upload a renovation quotation (PDF, photo, or screenshot) to check whether its contents are stated clearly (does not judge price)
+- /guides/renovation-quotation-checklist — guide to what a renovation quotation should state (does not judge price)
 - /about — about the project
 - /legal/disclaimer — disclaimer, data sources, privacy summary
 - /guides — homeowner renovation guides (zh-HK), citing official HK sources

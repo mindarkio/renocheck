@@ -20,7 +20,7 @@ export const metadata: Metadata = pageMetadata({
 
 const NAV_LINKS = [
   { href: "/", label: "返回搜尋" },
-  { href: "/quote", label: QUOTE_PAGE_NAV_LABEL_ZH },
+  { href: "/guides/renovation-quotation-checklist", label: QUOTE_PAGE_NAV_LABEL_ZH },
   { href: "/guides", label: "裝修指南" },
   { href: "/how-it-works", label: "點樣運作" },
   { href: "/legal/disclaimer", label: "免責聲明" },

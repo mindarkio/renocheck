@@ -103,8 +103,36 @@ export const QUOTE_PROVIDER_OPTIONS = {
   },
 };
 
+export type QuoteProviderInput =
+  | Uint8Array
+  | {
+      kind: "pdf";
+      bytes: Uint8Array;
+    }
+  | {
+      kind: "images";
+      images: Array<{ bytes: Uint8Array; mediaType: string }>;
+    };
+
+type QuoteFilePart =
+  | { type: "file"; data: Uint8Array; mediaType: string; filename: string }
+  | { type: "image"; image: Uint8Array; mediaType: string };
+
+/** PDF stays one file part. Each photo or screenshot is one image part, in upload order. */
+export function quoteDocumentParts(input: QuoteProviderInput): QuoteFilePart[] {
+  if (input instanceof Uint8Array || input.kind === "pdf") {
+    const bytes = input instanceof Uint8Array ? input : input.bytes;
+    return [{ type: "file", data: bytes, mediaType: "application/pdf", filename: GENERIC_FILENAME }];
+  }
+  return input.images.map((image) => ({
+    type: "image" as const,
+    image: image.bytes,
+    mediaType: image.mediaType,
+  }));
+}
+
 export async function completeQuotePdf(
-  bytes: Uint8Array,
+  bytes: QuoteProviderInput,
   env: Record<string, string | undefined> = process.env,
 ): Promise<QuoteModelResult> {
   const settings = readQuoteAzureEnv(env);
@@ -128,12 +156,7 @@ export async function completeQuotePdf(
             type: "text",
             text: QUOTE_ANALYSIS_USER_TEXT,
           },
-          {
-            type: "file",
-            data: bytes,
-            mediaType: "application/pdf",
-            filename: GENERIC_FILENAME,
-          },
+          ...quoteDocumentParts(bytes),
         ],
       },
     ],

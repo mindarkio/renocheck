@@ -60,7 +60,7 @@ function GuideFaqAnswer({ text }: { text: string }) {
         <span key={index}>
           {part}
           {index < parts.length - 1 ? (
-            <Link href="/quote">{QUOTE_CHECKLIST_LABEL}</Link>
+            <Link href="/guides/renovation-quotation-checklist">{QUOTE_CHECKLIST_LABEL}</Link>
           ) : null}
         </span>
       ))}

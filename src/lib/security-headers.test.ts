@@ -31,7 +31,6 @@ const PRIVATE_HEADER_RULES = [
   "/account",
   "/account/:path*",
   "/login",
-  "/quote/upload",
   "/api/auth/:path*",
   "/api/quote/:path*",
 ] as const;
@@ -165,6 +164,10 @@ describe("next.config headers()", () => {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       })),
+      {
+        source: "/quote",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
     ]);
 
     const securityKeys = new Set(siteWide.keys());

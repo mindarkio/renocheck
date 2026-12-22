@@ -390,7 +390,7 @@ export const GUIDES: Guide[] = [
         heading: "比較報價",
         paragraphs: [
           "先確立工程目標、範圍同預算，再向幾間公司索取同一範圍嘅報價比較。揀定之後，可以查吓該公司嘅屋宇署註冊同公開討論作參考。",
-          "同一範圍點樣比較三份報價，見 [裝修報價要幾耐](/guides/renovation-quote-timing-compare-three)。對完可以用 [報價自查清單](/quote) 逐項核對。",
+          "同一範圍點樣比較三份報價，見 [裝修報價要幾耐](/guides/renovation-quote-timing-compare-three)。對完可以用 [報價自查清單](/guides/renovation-quotation-checklist) 逐項核對。",
         ],
       },
       {
@@ -482,7 +482,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "簽之前可以再對一次",
         paragraphs: [
-          "報價未簽成合約之前，可以先睇 [報價內容指南](/quote)。較短的簽約清單見 [裝修合約要寫咩](/guides/renovation-contract-checklist)。想查公司的公開討論，去 [Renocheck 搜尋](/)。",
+          "報價未簽成合約之前，可以先睇 [報價內容指南](/guides/renovation-quotation-checklist)。較短的簽約清單見 [裝修合約要寫咩](/guides/renovation-contract-checklist)。想查公司的公開討論，去 [Renocheck 搜尋](/)。",
         ],
       },
     ],
@@ -547,7 +547,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "對完可以點做",
         paragraphs: [
-          "同一範圍的項目，可以睇 [報價內容指南](/quote)。想知報價單應列咩，見 [裝修報價點睇](/guides/how-to-read-renovation-quotation)。揀定公司之後，可以喺 [Renocheck 搜尋](/) 查公開討論同名冊對照的風險參考。",
+          "同一範圍的項目，可以睇 [報價內容指南](/guides/renovation-quotation-checklist)。想知報價單應列咩，見 [裝修報價點睇](/guides/how-to-read-renovation-quotation)。揀定公司之後，可以喺 [Renocheck 搜尋](/) 查公開討論同名冊對照的風險參考。",
         ],
       },
     ],
@@ -601,7 +601,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "書面報價同訂金",
         paragraphs: [
-          "消委會建議按工程進度分階段付款，每一期之前核對進度同費用；訂金百分比該文章冇訂官方數字。未開工前付幾多、每一期完成咩先付、尾數留唔留到執漏，都要寫在報價或合約。你可以睇 [報價內容指南](/quote)。比較幾份報價的方法見 [裝修報價要幾耐](/guides/renovation-quote-timing-compare-three)。",
+          "消委會建議按工程進度分階段付款，每一期之前核對進度同費用；訂金百分比該文章冇訂官方數字。未開工前付幾多、每一期完成咩先付、尾數留唔留到執漏，都要寫在報價或合約。你可以睇 [報價內容指南](/guides/renovation-quotation-checklist)。比較幾份報價的方法見 [裝修報價要幾耐](/guides/renovation-quote-timing-compare-three)。",
         ],
       },
       {

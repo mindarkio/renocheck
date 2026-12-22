@@ -50,6 +50,7 @@ describe("GET /api/cron/purge-quote-analysis", () => {
       analysesDeleted: 3,
       claimsDeleted: 2,
       spendRowsDeleted: 1,
+      pendingExpiredDeleted: 0,
       pending: false,
     });
     expect(admin.rpc).toHaveBeenCalledWith("purge_quote_analysis_retention");
@@ -75,6 +76,7 @@ describe("GET /api/cron/purge-quote-analysis", () => {
       analysesDeleted: 0,
       claimsDeleted: 0,
       spendRowsDeleted: 0,
+      pendingExpiredDeleted: 0,
       pending: true,
     });
   });

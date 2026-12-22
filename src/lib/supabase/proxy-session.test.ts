@@ -44,11 +44,11 @@ describe("Supabase session refresh in the proxy", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("covers the signed-in pages and keeps the old matchers", () => {
-    for (const p of ["/account", "/account/delete", "/login", "/quote/upload", "/quote/analyses/abc"]) {
+    for (const p of ["/account", "/account/delete", "/login", "/quote", "/quote/analyses/abc"]) {
       expect(isAuthSessionPath(p)).toBe(true);
     }
     expect(shouldRefreshAuthSession("/account/delete")).toBe(true);
-    expect(isAuthSessionPath("/quote")).toBe(false);
+    expect(isAuthSessionPath("/quote")).toBe(true);
     expect(proxyConfig.matcher).toEqual(
       expect.arrayContaining(["/report/:path*", "/admin", "/account", "/quote/analyses/:path*"]),
     );
@@ -96,10 +96,10 @@ describe("Supabase session refresh in the proxy", () => {
     vi.stubEnv("QUOTE_ANALYSIS_ENABLED", "0");
     expect(shouldRefreshAuthSession("/account")).toBe(true);
     expect(shouldRefreshAuthSession("/login")).toBe(true);
-    expect(shouldRefreshAuthSession("/quote/upload")).toBe(false);
+    expect(shouldRefreshAuthSession("/quote")).toBe(false);
     expect(shouldRefreshAuthSession("/quote/analyses/abc")).toBe(false);
 
-    for (const path of ["/quote/upload", "/quote/analyses/abc"]) {
+    for (const path of ["/quote", "/quote/analyses/abc"]) {
       ssr.createServerClient.mockClear();
       const res = await proxy(req(path, "sb-local-auth-token=old"));
       expect(res.status).not.toBe(404);
@@ -119,7 +119,7 @@ describe("Supabase session refresh in the proxy", () => {
 
   it("refreshes quote pages when the flag is on and a session cookie is present", async () => {
     vi.stubEnv("QUOTE_ANALYSIS_ENABLED", "1");
-    expect(shouldRefreshAuthSession("/quote/upload")).toBe(true);
+    expect(shouldRefreshAuthSession("/quote")).toBe(true);
     expect(shouldRefreshAuthSession("/quote/analyses/abc")).toBe(true);
     const res = await proxy(req("/quote/analyses/abc", "sb-local-auth-token=old"));
     expect(res.headers.get("x-middleware-next")).toBe("1");

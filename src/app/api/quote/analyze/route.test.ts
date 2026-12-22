@@ -158,18 +158,24 @@ describe("POST /api/quote/analyze", () => {
     expect(mocks.completeQuotePdf).not.toHaveBeenCalled();
   });
 
-  it("extracts only the company name when the caller is signed out", async () => {
+  it("runs the logged-out full analysis and returns only the count, with the browser token in an httpOnly cookie", async () => {
     mocks.getAuthUser.mockResolvedValue(null);
+    const token = "A".repeat(43);
     mocks.runAnonymousQuoteAnalysis.mockResolvedValue({
       status: 200,
-      body: { companyName: "合成測試工程有限公司" },
+      body: { pending: true, unclearCount: 9 },
+      pendingToken: token,
     });
     const res = await POST(request({ acknowledged: true }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ companyName: "合成測試工程有限公司" });
-    expect(mocks.completeQuotePdf).not.toHaveBeenCalled();
+    expect(await res.json()).toEqual({ pending: true, unclearCount: 9 });
+    const cookie = res.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain(`rc_quote_pending=${token}`);
+    expect(cookie.toLowerCase()).toContain("httponly");
     expect(mocks.begin).not.toHaveBeenCalled();
     expect(mocks.runAnonymousQuoteAnalysis).toHaveBeenCalledTimes(1);
+    const arg = mocks.runAnonymousQuoteAnalysis.mock.calls[0]![0] as { files: unknown[] };
+    expect(arg.files).toHaveLength(1);
   });
 
   it("requires the acknowledgement checkbox", async () => {

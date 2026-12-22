@@ -51,7 +51,7 @@ describe("homepage quote link", () => {
     open.mockResolvedValue(true);
     render(await Home());
     const link = screen.getByRole("link", { name: HOME_QUOTE_UPLOAD_LINK_ZH });
-    expect(link.getAttribute("href")).toBe("/quote/upload");
+    expect(link.getAttribute("href")).toBe("/quote");
     expect(link.className).toContain("min-h-12");
     expect(link.className).toContain("gap-2");
     expect(link.className).not.toContain("gap-1.5");

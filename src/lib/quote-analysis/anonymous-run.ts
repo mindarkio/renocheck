@@ -4,7 +4,7 @@ import { takeMemoryRateLimit } from "@/lib/memory-rate-limit";
 import {
   isQuoteAnalysisAvailable,
   microUsdFromTokens,
-  reserveExtractionMicroUsd,
+  reserveMicroUsd,
 } from "@/lib/quote-analysis/config";
 import {
   reserveAnonymousQuoteSpend,
@@ -16,50 +16,65 @@ import {
   QUOTE_ANON_LIMIT_ZH,
   QUOTE_BUDGET_ZH,
   QUOTE_FAILED_ZH,
-  QUOTE_PDF_ENCRYPTED_ZH,
-  QUOTE_PDF_MAGIC_ZH,
-  QUOTE_PDF_PAGES_ZH,
+  QUOTE_NOT_QUOTATION_ZH,
   QUOTE_PDF_SIZE_ZH,
   QUOTE_PDF_TYPE_ZH,
-  QUOTE_PDF_UNREADABLE_ZH,
   QUOTE_RATE_LIMIT_ZH,
   QUOTE_UNAVAILABLE_API_ZH,
 } from "@/lib/quote-analysis/copy";
-import { inspectPdf, type PdfRejectReason } from "@/lib/quote-analysis/pdf";
+import {
+  inspectQuoteUpload,
+  type QuoteModelInput,
+  type QuoteUploadFile,
+} from "@/lib/quote-analysis/document";
 import type { QuoteModelResult } from "@/lib/quote-analysis/provider";
-import { normalizeQuoteCompanyName, quoteExtractSchema } from "@/lib/quote-analysis/schema";
+import { parseQuoteModelObject } from "@/lib/quote-analysis/schema";
+import {
+  hashQuotePendingToken,
+  newQuotePendingToken,
+  savePendingQuoteAnalysis,
+} from "@/lib/quote-analysis/pending-store";
 
 const ANALYZE_WINDOW_MS = 60_000;
 const ANALYZE_LIMIT = 5;
 const MAX_DECLARED_BYTES = 4_500_000;
 
-const PDF_MESSAGE: Record<PdfRejectReason, string> = {
-  type: QUOTE_PDF_TYPE_ZH,
-  magic: QUOTE_PDF_MAGIC_ZH,
-  size: QUOTE_PDF_SIZE_ZH,
-  pages: QUOTE_PDF_PAGES_ZH,
-  encrypted: QUOTE_PDF_ENCRYPTED_ZH,
-  unreadable: QUOTE_PDF_UNREADABLE_ZH,
-};
-
-export type AnonymousExtractionBody = {
+/**
+ * What a logged-out browser may see before email verification: a count only.
+ * No item ids, statuses, labels, or company name.
+ */
+export type AnonymousAnalysisBody = {
   error?: string;
   message?: string;
-  companyName?: string | null;
+  pending?: true;
+  unclearCount?: number;
 };
 
+export type AnonymousAnalysisResult = {
+  status: number;
+  body: AnonymousAnalysisBody;
+  /** Set only when a result was stored. The route puts it in an httpOnly cookie. */
+  pendingToken?: string;
+};
+
+export function countUnclearQuoteItems(
+  items: ReadonlyArray<{ status: string }>,
+): number {
+  return items.filter((item) => item.status === "vague" || item.status === "missing").length;
+}
+
 /**
- * Logged-out step. Returns only a company name. No checklist and no stored row.
+ * Logged-out step. Runs the full checklist analysis once, stores the result
+ * against a hashed browser token, and returns only the unclear count.
  */
 export async function runAnonymousQuoteAnalysis(input: {
   acknowledged: boolean;
-  mediaType: string;
-  bytes: Uint8Array | null;
+  files: QuoteUploadFile[];
   ip: string;
   env?: Record<string, string | undefined>;
   now?: number;
-  model: (bytes: Uint8Array) => Promise<QuoteModelResult>;
-}): Promise<{ status: number; body: AnonymousExtractionBody }> {
+  model: (document: QuoteModelInput) => Promise<QuoteModelResult>;
+}): Promise<AnonymousAnalysisResult> {
   const env = input.env ?? process.env;
   const now = input.now ?? Date.now();
   if (!isQuoteAnalysisAvailable(env)) {
@@ -71,15 +86,18 @@ export async function runAnonymousQuoteAnalysis(input: {
   if (!input.acknowledged) {
     return { status: 400, body: { error: "acknowledgement_required", message: QUOTE_ACK_ERROR_ZH } };
   }
-  if (!input.bytes) {
+  if (input.files.length === 0) {
     return { status: 400, body: { error: "invalid_pdf", message: QUOTE_PDF_TYPE_ZH } };
   }
-  if (input.bytes.byteLength > MAX_DECLARED_BYTES) {
+  const totalBytes = input.files.reduce((sum, file) => sum + file.bytes.byteLength, 0);
+  if (totalBytes > MAX_DECLARED_BYTES) {
     return { status: 413, body: { error: "invalid_pdf", message: QUOTE_PDF_SIZE_ZH } };
   }
-  const pdf = inspectPdf(input.bytes, input.mediaType);
-  if (!pdf.ok) {
-    return { status: 400, body: { error: "invalid_pdf", message: PDF_MESSAGE[pdf.reason] } };
+
+  // File checks come before the network slot and the budget hold, so an invalid file uses neither.
+  const document = inspectQuoteUpload(input.files);
+  if (!document.ok) {
+    return { status: document.status, body: { error: "invalid_pdf", message: document.message } };
   }
 
   const slot = await takeAnonymousQuoteSlot(input.ip, env, new Date(now));
@@ -90,7 +108,7 @@ export async function runAnonymousQuoteAnalysis(input: {
     return { status: 503, body: { error: "quote_unavailable", message: QUOTE_FAILED_ZH } };
   }
 
-  const reserve = reserveExtractionMicroUsd(pdf.pageCount);
+  const reserve = reserveMicroUsd(document.pageCount);
   const hold = await reserveAnonymousQuoteSpend(reserve, env);
   if (hold === "budget") {
     return { status: 503, body: { error: "quote_paused", message: QUOTE_BUDGET_ZH } };
@@ -101,7 +119,7 @@ export async function runAnonymousQuoteAnalysis(input: {
 
   let modelResult: QuoteModelResult;
   try {
-    modelResult = await input.model(input.bytes);
+    modelResult = await input.model(document.input);
   } catch {
     await settleAnonymousQuoteSpend(hold, null);
     return { status: 503, body: { error: "quote_llm_failed", message: QUOTE_FAILED_ZH } };
@@ -111,12 +129,33 @@ export async function runAnonymousQuoteAnalysis(input: {
       ? null
       : microUsdFromTokens(modelResult.inputTokens, modelResult.outputTokens);
   await settleAnonymousQuoteSpend(hold, actual);
-  const parsed = quoteExtractSchema.safeParse(modelResult.object);
-  if (!parsed.success) {
+
+  const parsed = parseQuoteModelObject(modelResult.object);
+  if (parsed.kind === "invalid") {
     return { status: 503, body: { error: "quote_llm_failed", message: QUOTE_FAILED_ZH } };
   }
+  if (parsed.kind === "not_quotation") {
+    // The model already ran, so the network slot stays used.
+    return { status: 200, body: { error: "not_quotation", message: QUOTE_NOT_QUOTATION_ZH } };
+  }
+
+  const token = newQuotePendingToken();
+  const saved = await savePendingQuoteAnalysis({
+    tokenHash: hashQuotePendingToken(token),
+    pageCount: document.pageCount,
+    items: parsed.items,
+    companyName: parsed.companyName,
+    inputTokens: modelResult.inputTokens,
+    outputTokens: modelResult.outputTokens,
+    costMicroUsd: actual ?? reserve,
+  });
+  if (!saved) {
+    return { status: 503, body: { error: "quote_unavailable", message: QUOTE_FAILED_ZH } };
+  }
+
   return {
     status: 200,
-    body: { companyName: normalizeQuoteCompanyName(parsed.data.companyName) },
+    body: { pending: true, unclearCount: countUnclearQuoteItems(parsed.items) },
+    pendingToken: token,
   };
 }

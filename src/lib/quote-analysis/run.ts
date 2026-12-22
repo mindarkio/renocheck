@@ -16,17 +16,17 @@ import {
   QUOTE_BUDGET_ZH,
   QUOTE_FAILED_ZH,
   QUOTE_NOT_QUOTATION_ZH,
-  QUOTE_PDF_ENCRYPTED_ZH,
-  QUOTE_PDF_MAGIC_ZH,
-  QUOTE_PDF_PAGES_ZH,
   QUOTE_PDF_SIZE_ZH,
   QUOTE_PDF_TYPE_ZH,
-  QUOTE_PDF_UNREADABLE_ZH,
   QUOTE_QUOTA_ZH,
   QUOTE_RATE_LIMIT_ZH,
   QUOTE_UNAVAILABLE_API_ZH,
 } from "@/lib/quote-analysis/copy";
-import { inspectPdf, type PdfRejectReason } from "@/lib/quote-analysis/pdf";
+import {
+  inspectQuoteUpload,
+  type QuoteModelInput,
+  type QuoteUploadFile,
+} from "@/lib/quote-analysis/document";
 import {
   parseQuoteModelObject,
   quoteFindingText,
@@ -41,7 +41,7 @@ const ANALYZE_LIMIT = 5;
 const MAX_DECLARED_BYTES = 4_500_000;
 
 export type QuoteModel = (
-  bytes: Uint8Array,
+  document: QuoteModelInput,
 ) => Promise<QuoteModelResult>;
 
 export type QuoteAnalysisBody = {
@@ -58,20 +58,11 @@ export type QuoteAnalysisResponse = {
   body: QuoteAnalysisBody;
 };
 
-const PDF_MESSAGE: Record<PdfRejectReason, string> = {
-  type: QUOTE_PDF_TYPE_ZH,
-  magic: QUOTE_PDF_MAGIC_ZH,
-  size: QUOTE_PDF_SIZE_ZH,
-  pages: QUOTE_PDF_PAGES_ZH,
-  encrypted: QUOTE_PDF_ENCRYPTED_ZH,
-  unreadable: QUOTE_PDF_UNREADABLE_ZH,
-};
 
 export async function runQuoteAnalysis(input: {
   userId: string | null;
   acknowledged: boolean;
-  mediaType: string;
-  bytes: Uint8Array | null;
+  files: QuoteUploadFile[];
   ip: string;
   env?: Record<string, string | undefined>;
   now?: number;
@@ -96,16 +87,18 @@ export async function runQuoteAnalysis(input: {
       message: QUOTE_ACK_ERROR_ZH,
     });
   }
-  if (!input.bytes) {
+  if (input.files.length === 0) {
     return json(400, { error: "invalid_pdf", message: QUOTE_PDF_TYPE_ZH });
   }
-  if (input.bytes.byteLength > MAX_DECLARED_BYTES) {
+  const totalBytes = input.files.reduce((sum, file) => sum + file.bytes.byteLength, 0);
+  if (totalBytes > MAX_DECLARED_BYTES) {
     return json(413, { error: "invalid_pdf", message: QUOTE_PDF_SIZE_ZH });
   }
 
-  const pdf = inspectPdf(input.bytes, input.mediaType);
+  // File checks come before quota and budget, so an invalid file uses neither.
+  const pdf = inspectQuoteUpload(input.files);
   if (!pdf.ok) {
-    return json(400, { error: "invalid_pdf", message: PDF_MESSAGE[pdf.reason] });
+    return json(pdf.status, { error: "invalid_pdf", message: pdf.message });
   }
 
   if (
@@ -140,7 +133,7 @@ export async function runQuoteAnalysis(input: {
 
   let modelResult: QuoteModelResult;
   try {
-    modelResult = await input.model(input.bytes);
+    modelResult = await input.model(pdf.input);
   } catch {
     await input.store.finish({
       claimId: begun.claimId,

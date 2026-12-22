@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cronAuth } from "@/lib/cron-auth";
 import { purgeQuoteAnalysisRetention } from "@/lib/quote-analysis/retention-store";
+import { purgeExpiredPendingQuoteAnalyses } from "@/lib/quote-analysis/pending-store";
 
 /** Daily at 18:25 UTC (vercel.json). Counts only; never log a user id. */
 export async function GET(req: Request) {
@@ -20,6 +21,11 @@ export async function GET(req: Request) {
       );
       return NextResponse.json({ error: "unavailable" }, { status: 503 });
     }
+    // Unverified logged-out results older than 24 hours. Separate so a missing
+    // pending table does not fail the existing retention purge.
+    const pendingPurge = await purgeExpiredPendingQuoteAnalyses();
+    const pendingExpiredDeleted = pendingPurge.ok ? pendingPurge.deleted : null;
+
     console.info(
       JSON.stringify({
         event: "quote_analysis_purge",
@@ -27,6 +33,7 @@ export async function GET(req: Request) {
         claimsDeleted: result.claimsDeleted,
         spendRowsDeleted: result.spendRowsDeleted,
         pending: result.pending,
+        pendingExpiredDeleted,
       }),
     );
     return NextResponse.json(
@@ -36,6 +43,7 @@ export async function GET(req: Request) {
         claimsDeleted: result.claimsDeleted,
         spendRowsDeleted: result.spendRowsDeleted,
         pending: result.pending,
+        pendingExpiredDeleted,
       },
       { status: 200 },
     );

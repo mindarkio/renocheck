@@ -40,7 +40,7 @@ describe("/llms.txt", () => {
     expect(text).not.toMatch(/https?:\/\/(www\.)?renocheck\.co\.uk/i);
     expect(text).not.toContain("報價審核");
     expect(text).not.toMatch(/quote review/i);
-    expect(text).not.toMatch(/\/quote\/(upload|analyses)|\bPDF\b/i);
+    expect(text).not.toMatch(/\/quote\/(upload|analyses)/i);
   });
 
   it("pins the approved zh-HK line (change only with owner sign-off)", () => {
