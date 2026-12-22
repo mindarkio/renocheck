@@ -174,6 +174,13 @@ export function QuoteAnalysisForm({ signedIn }: { signedIn: boolean }) {
     input.setCustomValidity(files.length > 0 ? "" : QUOTE_PICK_FIRST_ZH);
   }, [files]);
 
+  // Native required-checkbox bubble: show the Chinese message instead of the browser's English one.
+  useLayoutEffect(() => {
+    const box = checkboxRef.current;
+    if (!box) return;
+    box.setCustomValidity(acknowledged ? "" : QUOTE_ACK_ERROR_ZH);
+  }, [acknowledged]);
+
   function rememberFiles(next: File[]) {
     filesRef.current = next;
     setFiles(next);
