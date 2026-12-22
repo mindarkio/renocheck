@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  QUOTE_ACK_ERROR_ZH,
   QUOTE_ACK_LABEL_ZH,
   QUOTE_ANALYSIS_VERIFY_CTA_ZH,
   QUOTE_FILE_LABEL_ZH,
@@ -186,5 +187,18 @@ describe("quote upload-first flow", () => {
     await chooseAndWait();
     expect(writes).toEqual([`${QUOTE_FILE_PENDING_KEY}:1`]);
     vi.restoreAllMocks();
+  });
+
+  it("shows the Chinese acknowledgement message on the required checkbox", async () => {
+    stubFetch(() => new Response(JSON.stringify({ pending: false }), { status: 200 }));
+    render(<QuoteAnalysisForm signedIn={false} />);
+    const ack = screen.getByRole("checkbox", { name: QUOTE_ACK_LABEL_ZH }) as HTMLInputElement;
+    expect(ack.validationMessage).toBe(QUOTE_ACK_ERROR_ZH);
+    fireEvent.click(ack);
+    expect(ack.checked).toBe(true);
+    expect(ack.validationMessage).toBe("");
+    fireEvent.click(ack);
+    expect(ack.checked).toBe(false);
+    expect(ack.validationMessage).toBe(QUOTE_ACK_ERROR_ZH);
   });
 });

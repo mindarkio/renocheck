@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { isQuoteAnalysisAvailable } from "@/lib/quote-analysis/config";
 import { countUnclearQuoteItems } from "@/lib/quote-analysis/anonymous-run";
 import {
@@ -19,6 +19,8 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
  * Returns the count and nothing else: no items, statuses, labels, or company name.
  */
 export async function GET() {
+  // Without this, cacheComponents prerenders the route as a fixed {"pending":false}.
+  await connection();
   if (!isQuoteAnalysisAvailable()) {
     return NextResponse.json({ pending: false }, { headers: NO_STORE });
   }
